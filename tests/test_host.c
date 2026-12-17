@@ -1,0 +1,205 @@
+/* SPDX-License-Identifier: GPL-2.0-only   (it links power/, so the test program as a whole is GPL)
+ * SPDX-FileCopyrightText: 2026 steck0714
+ * Author: steck0714 (dumped the GM20B registers and recorded the logs on a real Erista console)
+ * Host-side test with a fake Tegra210 / GM20B. It checks OUR sequencing logic (order of steps, rollback, restore,
+ * size decoding) against the behaviour recorded in docs/STATUS.md. It does not prove anything about real hardware. */
+#include <stdio.h>
+#include <string.h>
+#include "gm20b.h"
+#include "gm20b_power.h"   /* GPL-2.0-only module; the test links everything */
+
+#define CHECK(c) do { if (!(c)) { printf("FAIL line %d: %s\n", __LINE__, #c); fails++; } } while (0)
+static int fails;
+
+typedef struct {
+    uint32_t clk_x, rst_x, rg, pllp, pmc;
+    uint8_t i2c[2][256];            /* [0] = rail 0x1c, [1] = PMIC 0x3c */
+    uint32_t imem[1024], dmem[1024], imem_ptr, dmem_ptr, uc_ctrl;
+    int stop_started, writes, fail_i2c_after;
+    uint32_t last_ring_regs[4];
+} fake;
+
+static const uint8_t ping[] = { 0x01,0x00,0x98,0x12,0x00,0x43,0x21,0x43,0xf1,0x33,0x34,0x57,0xbc,0x23,0x20,0xb5,0x12,0x01,0xf8,0x02 };
+
+static int gpu_up(const fake *f)
+{
+    return (f->clk_x & T210_GPU_CLK_BITS) == T210_GPU_CLK_BITS && !(f->rst_x & T210_GPU_RST_BIT) && !(f->rg & 1u);
+}
+
+static int falcon_base_hit(uint32_t a, uint32_t *off, uint32_t *engine)
+{
+    static const struct { uint32_t base, eng; } t[] = {
+        { GM20B_FALCON_PMU, GM20B_PMC_ENABLE_PMU }, { GM20B_FALCON_FECS, GM20B_PMC_ENABLE_GR },
+    };
+    unsigned i;
+    for (i = 0; i < 2; i++)
+        if (a >= GM20B_BAR0 + t[i].base && a < GM20B_BAR0 + t[i].base + 0x1000) {
+            *off = a - GM20B_BAR0 - t[i].base; *engine = t[i].eng; return 1;
+        }
+    return 0;
+}
+
+static uint32_t rd(void *c, uint32_t a)
+{
+    fake *f = c; uint32_t off, eng;
+    switch (a) {
+    case T210_HIDREV: return 0x2111;
+    case T210_CLK_ENB_H: return 1u << 15;
+    case T210_CLK_ENB_X: return f->clk_x;
+    case T210_RST_X: return f->rst_x;
+    case T210_GPU_RG_CNTRL: return f->rg;
+    case T210_PLLP_OUT5: return f->pllp;
+    case GM20B_BAR0 + GM20B_BOOT_0: return gpu_up(f) ? 0x12B000A1u : 0xffffffffu;
+    case GM20B_BAR0 + GM20B_PMC_ENABLE: return f->pmc;
+    }
+    if (falcon_base_hit(a, &off, &eng)) {
+        if (!(f->pmc & eng)) return 0xbadf3000u;
+        switch (off) {
+        case FLCN_DMACTL: return 0;
+        case FLCN_CAPS: return eng == GM20B_PMC_ENABLE_PMU ? 0x400CC060u : 0x20202060u;
+        case FLCN_CAPS2: return 5;
+        case FLCN_UC_CTRL: return f->uc_ctrl;
+        case FLCN_DMEMD: return f->dmem[f->dmem_ptr++];
+        }
+    }
+    return 0;
+}
+
+static void wr(void *c, uint32_t a, uint32_t v)
+{
+    fake *f = c; uint32_t off, eng; unsigned i;
+    f->writes++;
+    switch (a) {
+    case T210_CLK_ENB_X_SET: f->clk_x |= v; return;
+    case T210_CLK_ENB_X_CLR: f->clk_x &= ~v; return;
+    case T210_RST_X_SET: f->rst_x |= v; return;
+    case T210_RST_X_CLR: f->rst_x &= ~v; return;
+    case T210_GPU_RG_CNTRL: f->rg = v; return;
+    case T210_PLLP_OUT5: f->pllp = v; return;
+    case GM20B_BAR0 + GM20B_PMC_ENABLE: f->pmc = v; return;
+    case GM20B_BAR0 + GM20B_PRIV_12004C: f->last_ring_regs[0] = v; return;
+    case GM20B_BAR0 + GM20B_PRIV_122204: f->last_ring_regs[1] = v; return;
+    case GM20B_BAR0 + GM20B_PRIV_122354: f->last_ring_regs[2] = v; return;
+    case GM20B_BAR0 + GM20B_PRIV_124320: f->last_ring_regs[3] = v; return;
+    }
+    if (falcon_base_hit(a, &off, &eng) && (f->pmc & eng)) {
+        switch (off) {
+        case FLCN_IMEMC: f->imem_ptr = 0; return;
+        case FLCN_IMEMD: f->imem[f->imem_ptr++] = v; return;
+        case FLCN_DMEMC: f->dmem_ptr = 0; return;
+        case FLCN_DMEMD: f->dmem[f->dmem_ptr++] = v; return;
+        case FLCN_UC_CTRL: case FLCN_UC_CTRL_A:
+            if (v & FLCN_UC_START) {      /* "run": only our ping program is understood */
+                for (i = 0; i < sizeof(ping); i++)
+                    if (((f->imem[i / 4] >> (8 * (i % 4))) & 0xff) != ping[i]) return;
+                f->dmem[1] = f->dmem[0] + GM20B_PING_ADD;
+                f->uc_ctrl |= FLCN_UC_STOPPED;
+            }
+            return;
+        }
+    }
+}
+
+static int i2r(void *c, uint8_t d, uint8_t r, uint8_t *v)
+{
+    fake *f = c;
+    if (d != GM20B_I2C_RAIL && d != GM20B_I2C_PMIC) return -1;
+    *v = f->i2c[d == GM20B_I2C_PMIC][r];
+    return 0;
+}
+
+static int i2w(void *c, uint8_t d, uint8_t r, uint8_t v)
+{
+    fake *f = c;
+    if (f->fail_i2c_after == 0) return -1;
+    if (f->fail_i2c_after > 0) f->fail_i2c_after--;
+    if (d != GM20B_I2C_RAIL && d != GM20B_I2C_PMIC) return -1;
+    f->i2c[d == GM20B_I2C_PMIC][r] = v;
+    return 0;
+}
+
+static void dly(void *c, uint32_t us) { (void)c; (void)us; }
+
+static void init(fake *f)
+{
+    memset(f, 0, sizeof *f);
+    f->clk_x = 0; f->rst_x = T210_GPU_RST_BIT; f->rg = 1; f->pllp = 0x01230000u; f->pmc = 0xC0012020u & ~GM20B_PMC_ENABLE_PMU & ~GM20B_PMC_ENABLE_GR;
+    f->i2c[0][GM20B_RAIL_ID1] = GM20B_RAIL_ID_VAL;
+    f->i2c[0][GM20B_RAIL_VOUT] = 0x3a; f->i2c[0][GM20B_RAIL_DVS] = 0x3c;
+    f->i2c[0][GM20B_RAIL_CTRL1] = 0x90; f->i2c[0][GM20B_RAIL_CTRL2] = 0xa1;
+    f->i2c[1][GM20B_PMIC_GPIO6] = 0x02;
+    f->fail_i2c_after = -1;
+}
+
+static int same_power(const fake *a, const fake *b)
+{
+    return a->clk_x == b->clk_x && a->rst_x == b->rst_x && a->rg == b->rg && a->pllp == b->pllp &&
+           !memcmp(a->i2c, b->i2c, sizeof a->i2c);
+}
+
+int main(void)
+{
+    fake f, orig;
+    gm20b_io io = { &f, rd, wr, i2r, i2w, dly, NULL };
+    gm20b_saved s;
+    gm20b_falcon_info info;
+    uint32_t boot0 = 0, ptop[GM20B_PTOP_WORDS];
+
+    /* capacity decoding: the three CAPS values from docs/STATUS.md */
+    CHECK(gm20b_falcon_imem_bytes(0x400CC060u) == 24 * 1024 && gm20b_falcon_dmem_bytes(0x400CC060u) == 24 * 1024);
+    CHECK(gm20b_falcon_imem_bytes(0x20202060u) == 24 * 1024 && gm20b_falcon_dmem_bytes(0x20202060u) == 4 * 1024);
+    CHECK(gm20b_falcon_imem_bytes(0x20101838u) == 14 * 1024 && gm20b_falcon_dmem_bytes(0x20101838u) == 3 * 1024);
+    CHECK(gm20b_boot0_is_gm20b(0x12B000A1u) && !gm20b_boot0_is_gm20b(0x12C000A1u));
+
+    /* probe changes nothing */
+    init(&f); orig = f;
+    CHECK(gm20b_power_probe(&io, &s) == GM20B_OK);
+    CHECK(same_power(&f, &orig));
+
+    /* power on -> BOOT_0 -> falcon ping -> off -> everything as before */
+    init(&f); orig = f;
+    CHECK(gm20b_power_on(&io, &s, &boot0) == GM20B_OK);
+    CHECK(boot0 == 0x12B000A1u && s.stage == 7);
+    CHECK(f.i2c[0][GM20B_RAIL_VOUT] == (0x3a | 0x80));
+    CHECK(gm20b_read_ptop(&io, ptop) == 0);
+    CHECK(gm20b_falcon_selftest(&io, GM20B_FALCON_PMU, GM20B_PMC_ENABLE_PMU) == GM20B_OK);
+    CHECK(f.pmc == orig.pmc);                                   /* engine bits handed back */
+    CHECK(gm20b_falcon_selftest(&io, GM20B_FALCON_FECS, GM20B_PMC_ENABLE_GR) == GM20B_OK);
+    gm20b_privring_init(&io);
+    CHECK(f.pmc & GM20B_PMC_ENABLE_PRIV);
+    CHECK(f.last_ring_regs[0] == 4 && f.last_ring_regs[1] == 2 && f.last_ring_regs[2] == 0x800 && f.last_ring_regs[3] == 0x800);
+    CHECK(gm20b_power_off(&io, &s) == GM20B_OK);
+    CHECK(same_power(&f, &orig));
+
+    /* engine off -> falcon unreachable */
+    init(&f);
+    CHECK(gm20b_falcon_probe(&io, GM20B_FALCON_PMU, &info) == GM20B_ERR_FALCON_NOT_READY);
+
+    /* a failing I2C write at each point rolls everything back */
+    {
+        int k;
+        for (k = 0; k < 6; k++) {
+            init(&f); orig = f; f.fail_i2c_after = k;
+            CHECK(gm20b_power_on(&io, &s, &boot0) == GM20B_ERR_WRITE_FAILED || f.fail_i2c_after == 0);
+            f.fail_i2c_after = -1;
+            gm20b_power_off(&io, &s);
+            CHECK(same_power(&f, &orig));
+        }
+    }
+
+    /* refusals: wrong rail id, GPU already out of reset, program too big */
+    init(&f); f.i2c[0][GM20B_RAIL_ID1] = 0x00;
+    CHECK(gm20b_power_probe(&io, &s) == GM20B_ERR_PMIC_MISMATCH);
+    init(&f); f.rst_x = 0;
+    CHECK(gm20b_power_probe(&io, &s) == GM20B_ERR_NOT_IDLE);
+    init(&f); f.i2c[0][GM20B_RAIL_VOUT] = 0x80 | 0x3a;
+    CHECK(gm20b_power_probe(&io, &s) == GM20B_ERR_PMIC_MISMATCH);
+    init(&f); f.pmc |= GM20B_PMC_ENABLE_PMU;
+    {
+        static uint8_t big[25 * 1024];
+        CHECK(gm20b_falcon_exec(&io, GM20B_FALCON_PMU, big, sizeof big, NULL, 0, NULL, 0, 100) == GM20B_ERR_BAD_ARG);
+    }
+
+    printf(fails ? "%d FAILED\n" : "all tests passed\n", fails);
+    return fails != 0;
+}

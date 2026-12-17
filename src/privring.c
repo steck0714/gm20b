@@ -1,0 +1,37 @@
+/* SPDX-License-Identifier: MIT
+ * SPDX-FileCopyrightText: 2026 steck0714
+ * Author: steck0714 (dumped the GM20B registers and recorded the logs on a real Erista console)
+ * PRIV ring initialisation. The register sequence is the one of gk20a_privring_init_privring_ring() in Linux nouveau
+ * (drivers/gpu/drm/nouveau/nvkm/subdev/privring/gk20a.c, MIT, Copyright (c) 2014 NVIDIA CORPORATION), re-expressed
+ * for gm20b_io. The NVIDIA notice is kept in THIRD-PARTY.txt. Verified on an Erista: after this, GPCCS answers. */
+#include "gm20b.h"
+
+#define LOG(s, v) do { if (io->log) io->log(io->ctx, (s), (v)); } while (0)
+
+static void wr(const gm20b_io *io, const char *what, uint32_t off, uint32_t v)
+{
+    LOG(what, v);
+    gm20b_wr(io, off, v);
+}
+
+void gm20b_privring_init(const gm20b_io *io)
+{
+    wr(io, "ring: 0x137250 clear low 6 bits", GM20B_PRIV_137250, gm20b_rd(io, GM20B_PRIV_137250) & ~0x3fu);
+
+    /* pulse the ring unit's enable bit in PMC_ENABLE */
+    wr(io, "ring: PMC_ENABLE ring off", GM20B_PMC_ENABLE, gm20b_rd(io, GM20B_PMC_ENABLE) & ~GM20B_PMC_ENABLE_PRIV);
+    io->delay_us(io->ctx, 20);
+    wr(io, "ring: PMC_ENABLE ring on", GM20B_PMC_ENABLE, gm20b_rd(io, GM20B_PMC_ENABLE) | GM20B_PMC_ENABLE_PRIV);
+
+    wr(io, "ring: 0x12004c", GM20B_PRIV_12004C, 0x4);
+    wr(io, "ring: 0x122204", GM20B_PRIV_122204, 0x2);
+    (void)gm20b_rd(io, GM20B_PRIV_122204);
+
+    /* longer clock timeout */
+    wr(io, "ring: 0x122354", GM20B_PRIV_122354, 0x800);
+    wr(io, "ring: 0x128328", GM20B_PRIV_128328, 0x800);
+    wr(io, "ring: 0x124320", GM20B_PRIV_124320, 0x800);
+
+    io->delay_us(io->ctx, 100);
+    LOG("ring: status 0x120058", gm20b_rd(io, GM20B_PRIV_STATUS));
+}

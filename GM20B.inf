@@ -1,0 +1,42 @@
+## SPDX-License-Identifier: GPL-2.0-only
+## SPDX-FileCopyrightText: 2026 steck0714
+## Author: steck0714 (dumped the GM20B registers and recorded the logs on a real Erista console)
+[Defines]
+  INF_VERSION    = 0x00010005
+  BASE_NAME      = GM20B
+  FILE_GUID      = 6c5d9f0e-3c4b-4b8e-9d5a-1e2f4a7b0c11
+  MODULE_TYPE    = UEFI_APPLICATION
+  VERSION_STRING = 0.1
+  ENTRY_POINT    = GpuPingMain
+
+[Sources]
+  platform/uefi/GpuPing.c
+  src/gpu.c
+  src/privring.c
+  src/falcon.c
+  src/selftest.c
+  src/dump.c
+  power/power_erista.c
+  platform/tegra_i2c.c
+  tools/gm20b_tool.c
+  tools/gm20b_mmio.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+
+[LibraryClasses]
+  UefiApplicationEntryPoint
+  UefiLib
+  UefiBootServicesTableLib
+  IoLib
+  PrintLib
+  BaseLib
+  BaseMemoryLib
+
+[Protocols]
+  gEfiLoadedImageProtocolGuid
+  gEfiSimpleFileSystemProtocolGuid
+
+[BuildOptions]
+  GCC:*_*_*_CC_FLAGS = -I$(WORKSPACE)/GM20B/include -I$(WORKSPACE)/GM20B/power -I$(WORKSPACE)/GM20B/platform -I$(WORKSPACE)/GM20B/tools
+  MSFT:*_*_*_CC_FLAGS = /I$(WORKSPACE)/GM20B/include /I$(WORKSPACE)/GM20B/power /I$(WORKSPACE)/GM20B/platform /I$(WORKSPACE)/GM20B/tools

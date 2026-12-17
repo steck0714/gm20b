@@ -1,0 +1,59 @@
+Third-party notices (the MIT-licensed core, include/ and src/, re-expresses the following; nothing is copied verbatim).
+
+1. src/privring.c re-expresses the register sequence of gk20a_privring_init_privring_ring()
+   (Linux nouveau, drivers/gpu/drm/nouveau/nvkm/subdev/privring/gk20a.c), under this notice:
+
+ Copyright (c) 2014, NVIDIA CORPORATION. All rights reserved.
+
+ Permission is hereby granted, free of charge, to any person obtaining a
+ copy of this software and associated documentation files (the "Software"),
+ to deal in the Software without restriction, including without limitation
+ the rights to use, copy, modify, merge, publish, distribute, sublicense,
+ and/or sell copies of the Software, and to permit persons to whom the
+ Software is furnished to do so, subject to the following conditions:
+
+ The above copyright notice and this permission notice shall be included in
+ all copies or substantial portions of the Software.
+
+ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.  IN NO EVENT SHALL
+ THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+ DEALINGS IN THE SOFTWARE.
+
+2. src/falcon.c re-expresses the load / start order of nvkm_falcon_v1_load_imem, _load_dmem and _start
+   (Linux nouveau, drivers/gpu/drm/nouveau/nvkm/falcon/v1.c), under this notice:
+
+ Copyright (c) 2016, NVIDIA CORPORATION. All rights reserved.
+
+ Permission is hereby granted, free of charge, to any person obtaining a
+ copy of this software and associated documentation files (the "Software"),
+ to deal in the Software without restriction, including without limitation
+ the rights to use, copy, modify, merge, publish, distribute, sublicense,
+ and/or sell copies of the Software, and to permit persons to whom the
+ Software is furnished to do so, subject to the following conditions:
+
+ The above copyright notice and this permission notice shall be included in
+ all copies or substantial portions of the Software.
+
+ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.  IN NO EVENT SHALL
+ THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+ DEALINGS IN THE SOFTWARE.
+
+3. References only (no code taken): envytools (MIT, COPYING; register documentation and the envyas assembler used
+   for asm/falcon_ping.asm) and nouveau subdev/top/gk104.c (MIT, Copyright 2016 Red Hat Inc.; only the PTOP register
+   address 0x022700 and its 64 words are used, as hardware facts).
+
+4. Reference only (no code taken): nouveau gr/fuc/com.fuc and macros.fuc (Red Hat, MIT per GpuPing's clean/PROVENANCE-ja.md;
+   not re-checked) and falcon/gm200.c; only the layout of the Falcon MMIO window registers and the load / start behaviour are used.
+
+The GPL-2.0-only code in power/, tools/ and platform/ follows GPL-2.0 sources (GpuPing, t210_power.c, hekate bdk).
+Copyright in those sources stays with their authors (t210_power.c states: Copyright (c) 2014-2019 NVIDIA CORPORATION; (C) 2010 Google, Inc.;
+Copyright 2026 ruje0504-2).
+Keep those notices when you redistribute. See power/COPYING, docs/PROVENANCE.md and docs/LICENSING.md.
