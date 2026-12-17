@@ -60,6 +60,15 @@ Open points that a tool cannot settle:
   and which in turn follows hekate (CTCaer) and Switchroot code. `platform/tegra_i2c.*` follows hekate `bdk/soc/i2c.c`.
   The `steck0714` line covers the owner's own work (GpuPing and this restructuring); the upstream lines stay in `power/`.
   Do not remove them when you redistribute. the three hekate files were opened later (GPL version 2; holders in `THIRD-PARTY.txt`), the Switchroot original was not; ruje0504-2's Lite code was not seen.
+- **MIT core = relicensed GpuPing code.** `src/falcon.c`, `src/dump.c`, `src/selftest.c`, `asm/falcon_ping.asm` and the register
+  map carry over GpuPing's logic and data (GpuPing marks `gpuping.c` GPL-2.0-only because of its power sequence, not because of
+  these parts, which come from the MIT nouveau / envytools sources listed above). Only the copyright holder can relicense,
+  and the history of `clean/gpuping` (98 commits on `winx-test`, fetched in full) shows only steck0714 and Claude. If anyone
+  else ever contributes to those files in GpuPing, ask them before keeping them MIT.
+- **Build files.** In GpuPing, `GpuPing.inf` and `build.sh` are marked BSD-2-Clause-Patent (the EDK II convention) and
+  `GpuPing.dsc` has no marking. Here `GM20B.inf`, `GM20B.dsc` and `tools/build-uefi.sh` are marked GPL-2.0-only. The owner may
+  do that, but the library list in the `.dsc` follows the usual EDK II layout; if you want to stay on the safe side, mark
+  those three files BSD-2-Clause-Patent again.
 - **GPL-2.0-only vs "or later".** The sources say `-only`, so the files stay `-only`.
 - **`com.fuc`** was opened: MIT-style, Copyright 2011 Red Hat Inc. Its MMIO-window protocol is what `tools/falcon_mmio.asm`
   uses, so the notice is now in `THIRD-PARTY.txt` item 4 (the program itself is our own).

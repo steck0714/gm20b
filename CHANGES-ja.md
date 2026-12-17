@@ -37,3 +37,11 @@
 - `tools/package.sh`: EDK II をリポジトリ内に置いた場合(CI)に `source.tar.gz` へ EDK II が丸ごと入るのを除外。`.gitignore` に `dist/` と `edk2/` を追加。
 - `.github/workflows/build.yml` が README と上の記述にあるのに存在しなかったので追加。
 - クレジット: `src/privring.c`(NVIDIA 2014)、`src/falcon.c`(NVIDIA 2016)、`tools/falcon_mmio.asm`(Red Hat 2011)に上流の著作権行を追加。`THIRD-PARTY.txt` 4 に Red Hat の MIT 表記を追加。上流の表記(nouveau 2件、hekate 3件、`com.fuc`)を実物と照合した。EDK II との併用の注意を `docs/LICENSING.md` と `docs/DISTRIBUTING-ja.md` に追記。
+
+## 元の GpuPing(`winx-test` の `clean/gpuping`、`ba87bde`)との照合 (2026-12-17)
+- 一致を確認: `ping_code`(20バイト)と `mmio_code`(108バイト)の機械語、電源・クロック・PMIC の定数、Falcon のオフセット、MMIO の対象レジスタ一覧、I2C の転送処理。移植で値が変わった箇所は無かった。
+- `docs/PROVENANCE.md` の「全部新規に書いた」という記述を、実際の関係(GpuPing の再構成・一部は同一)に訂正。MIT 部分が作者自身の GpuPing コードの再ライセンスであること、元の履歴の作者が steck0714 と Claude だけであることを `docs/LICENSING.md` に追記。`GM20B.inf` などの表記が元(BSD-2-Clause-Patent)と違う点も追記。
+- `src/privring.c`、`src/falcon.c`: NVIDIA の MIT 全文をファイル冒頭に埋め込み(元の `privring.c` と同じ形。ファイル単体で配っても表記が残る)。
+- `THIRD-PARTY.txt`: 元の CREDITS にある出典(Switchroot nvgpu の `platform_gk20a_tegra.c`、`switch-l4t-platform-t210-nx`、hekate の HIDREV 判定)を追加。
+- `dump` モード: PMC の +0x64 と +0x180〜0x1ff を読まない(元の GpuPing と同じ。実機で動いた読み方に合わせた)。
+- `asm/falcon_ping.asm`: envytools のコミット(f102b82)を元どおり記載。

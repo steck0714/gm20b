@@ -62,7 +62,9 @@ static void dump_all(const gm20b_io *io)
 {
     uint32_t saved;
 
-    gm20b_dump_block(io, "dump PMC", 0, 0x400, 0);
+    /* last argument 1 on purpose: GpuPing skipped +0x64 and +0x180..0x1ff in every block, PMC included, and that is
+     * the read pattern that ran on the console. Reading those PMC offsets has not been tried. */
+    gm20b_dump_block(io, "dump PMC", 0, 0x400, 1);
     saved = gm20b_engine_enable(io, GM20B_PMC_ENABLE_PMU);
     io->delay_us(io->ctx, 100);
     gm20b_dump_block(io, "dump PMU falcon", GM20B_FALCON_PMU, 0x1000, 1);

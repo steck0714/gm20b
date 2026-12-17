@@ -8,7 +8,13 @@ the values and the steps all come from there. GpuPing's own provenance notes are
 The sequence in GpuPing was matched against `drivers/t210-icosa/drivers/TegraGpu/platform/t210_power.c` (branch `test`
 of the same repository).
 
-All code in this repository was newly written (by the AI Claude). No file from another repository was copied.
+The code was written by the AI Claude. It is a restructuring of GpuPing, not an independent rewrite: several parts are
+carried over from `clean/gpuping` with the same logic, and some data is identical byte for byte (checked on 2026-12-17
+against commit `ba87bde` of `winx-test`): the 20-byte ping program and the 108-byte `falcon_mmio` program, every
+register address / bit / value of the power sequence, the Falcon offsets, the two MMIO register lists, the I2C transfer
+logic of `tegra_i2c.c`, and `dump_block` (now `src/dump.c`). The git history of `clean/gpuping` shows only steck0714 and
+Claude as authors. The MIT files in `include/`, `src/` and `asm/` therefore reuse the owner's own GpuPing code (which is
+GPL-2.0-only there); relicensing it as MIT is the copyright holder's choice, see LICENSING.md.
 What to write (register numbers, bits, values, sequences) is based on the sources below. The licence research and
 decisions are in [LICENSING.md](LICENSING.md).
 

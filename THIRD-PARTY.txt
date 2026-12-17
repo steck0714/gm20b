@@ -82,6 +82,14 @@ Copyright in those sources stays with their authors (t210_power.c states: Copyri
 Copyright 2026 ruje0504-2).
 Keep those notices when you redistribute. See power/COPYING, docs/PROVENANCE.md and docs/LICENSING.md.
 
+   Also named in GpuPing's CREDITS.md for the power sequence (GPL-2.0; no code copied, values and order only):
+   - Switchroot nvgpu, CTCaer/switch-l4t-kernel-nvgpu, os-linux/platform_gk20a_tegra.[ch] (NVIDIA CORPORATION, GPL-2.0):
+     the order rail -> clocks -> reset -> clamp release -> reset release.
+   - CTCaer/switch-l4t-platform-t210-nx, tegra210-odin-pmic.dtsi (Billy Laws, CTCaer, GPL-2.0): cross-check of the GPU rail
+     (MAX77621 at 0x1C, enable on MAX77620 GPIO6, 1000 mV start value).
+   - hekate bdk/soc/pmc.h and bdk/power/max7762x.h (CTCaer and others, GPL-2.0): the HIDREV check that accepts T210 and
+     rejects T210B01.
+
 5. hekate (https://github.com/CTCaer/hekate), GPL version 2. The GPL-2.0-only files in power/ and platform/tegra_i2c.* follow:
    bdk/soc/i2c.c        Copyright (c) 2018 naehrwert, Copyright (c) 2018-2026 CTCaer
    bdk/power/max7762x.c Copyright (c) 2018 naehrwert, Copyright (c) 2019-2020 CTCaer
