@@ -1,0 +1,10 @@
+build/
+*.o
+*.efi
+*.sys
+*.exe
+# never commit other people's firmware or files dumped from a console
+firmware/
+*.fw
+*.bin
+*.mbn
