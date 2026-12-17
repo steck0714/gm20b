@@ -90,24 +90,24 @@ gm20b_status gm20b_tool_run(const gm20b_io *io, int mode, uint32_t *boot0)
     st = gm20b_power_on(io, &saved, boot0);
     if (st != GM20B_OK) goto done;
 
-    if (mode >= GM20B_MODE_INFO) {
-        if (!gm20b_boot0_is_gm20b(*boot0)) SAY("not a GM20B id, skipping the rest", *boot0);
-        else {
-            inventory(io);
-            if (mode == GM20B_MODE_FALCON || mode == GM20B_MODE_DUMP)
-                if (gm20b_falcon_selftest(io, GM20B_FALCON_PMU, GM20B_PMC_ENABLE_PMU) != GM20B_OK)
-                    st = GM20B_ERR_FALCON_NO_RUN;
-            if (mode == GM20B_MODE_RING || mode == GM20B_MODE_MMIO) gm20b_privring_init(io);
-            if (mode == GM20B_MODE_MMIO) {                               /* try both, whatever the first one does */
-                if (gm20b_falcon_mmio(io, GM20B_FALCON_FECS, fecs_ops, COUNT(fecs_ops)) != GM20B_OK) st = GM20B_ERR_FALCON_NO_RUN;
-                if (gm20b_falcon_mmio(io, GM20B_FALCON_GPCCS, gpccs_ops, COUNT(gpccs_ops)) != GM20B_OK) st = GM20B_ERR_FALCON_NO_RUN;
-            }
-            if (mode == GM20B_MODE_FECS || mode == GM20B_MODE_RING) {   /* try both, whatever the first one does */
-                if (gm20b_falcon_selftest(io, GM20B_FALCON_FECS, GM20B_PMC_ENABLE_GR) != GM20B_OK) st = GM20B_ERR_FALCON_NO_RUN;
-                if (gm20b_falcon_selftest(io, GM20B_FALCON_GPCCS, GM20B_PMC_ENABLE_GR) != GM20B_OK) st = GM20B_ERR_FALCON_NO_RUN;
-            }
-            if (mode == GM20B_MODE_DUMP) dump_all(io);
+    if (!gm20b_boot0_is_gm20b(*boot0)) {
+        SAY("not a GM20B id, skipping the rest", *boot0);
+        st = GM20B_ERR_NO_ANSWER;
+    } else if (mode >= GM20B_MODE_INFO) {
+        inventory(io);
+        if (mode == GM20B_MODE_FALCON || mode == GM20B_MODE_DUMP)
+            if (gm20b_falcon_selftest(io, GM20B_FALCON_PMU, GM20B_PMC_ENABLE_PMU) != GM20B_OK)
+                st = GM20B_ERR_FALCON_NO_RUN;
+        if (mode == GM20B_MODE_RING || mode == GM20B_MODE_MMIO) gm20b_privring_init(io);
+        if (mode == GM20B_MODE_MMIO) {                               /* try both, whatever the first one does */
+            if (gm20b_falcon_mmio(io, GM20B_FALCON_FECS, fecs_ops, COUNT(fecs_ops)) != GM20B_OK) st = GM20B_ERR_FALCON_NO_RUN;
+            if (gm20b_falcon_mmio(io, GM20B_FALCON_GPCCS, gpccs_ops, COUNT(gpccs_ops)) != GM20B_OK) st = GM20B_ERR_FALCON_NO_RUN;
         }
+        if (mode == GM20B_MODE_FECS || mode == GM20B_MODE_RING) {   /* try both, whatever the first one does */
+            if (gm20b_falcon_selftest(io, GM20B_FALCON_FECS, GM20B_PMC_ENABLE_GR) != GM20B_OK) st = GM20B_ERR_FALCON_NO_RUN;
+            if (gm20b_falcon_selftest(io, GM20B_FALCON_GPCCS, GM20B_PMC_ENABLE_GR) != GM20B_OK) st = GM20B_ERR_FALCON_NO_RUN;
+        }
+        if (mode == GM20B_MODE_DUMP) dump_all(io);
     }
     r = gm20b_power_off(io, &saved);
     if (r != GM20B_OK) st = r;

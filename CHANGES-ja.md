@@ -45,3 +45,11 @@
 - `THIRD-PARTY.txt`: 元の CREDITS にある出典(Switchroot nvgpu の `platform_gk20a_tegra.c`、`switch-l4t-platform-t210-nx`、hekate の HIDREV 判定)を追加。
 - `dump` モード: PMC の +0x64 と +0x180〜0x1ff を読まない(元の GpuPing と同じ。実機で動いた読み方に合わせた)。
 - `asm/falcon_ping.asm`: envytools のコミット(f102b82)を元どおり記載。
+
+## 再点検と修正 (2026-12-17 追加 2)
+- `gm20b_tool_run`: 通電後の BOOT_0 が GM20B の ID でなくても `RESULT: OK` になっていた。`NO_ANSWER` を返す。
+- `gm20b_power_off`: 復元中の一時的な I2C エラー1回で、GPU レールが入ったまま終わることがあった。復元全体を最大3回試す。
+- `gm20b_falcon_mmio`: Falcon 側プログラムは待ちがタイムアウトしたエントリも完了と数えるため、アクセスが通らなくても OK になった。`MMIO_CTRL` の bit31 が残っていれば失敗にする。
+- UEFI / Windows: モードの検証より前にログを削除・上書きしていた(typo でハング時のログが消える)。検証を先にした。
+- Linux: Ctrl-\ (SIGQUIT) で通電のまま終了、Ctrl-Z (SIGTSTP) で通電のまま停止できた。実行中は両方無視。
+- 回帰テストを `tests/test_host.c` に追加(上の1〜3)。実機では未確認。

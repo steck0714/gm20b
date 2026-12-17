@@ -18,9 +18,9 @@ core: $(CORE_SRC) include/gm20b.h include/gm20b_regs.h
 test: core build/test_host
 	./build/test_host
 
-build/test_host: tests/test_host.c $(CORE_SRC) $(POWER_SRC) $(wildcard include/*.h power/*.h)
+build/test_host: tests/test_host.c $(CORE_SRC) $(POWER_SRC) tools/gm20b_tool.c tools/gm20b_mmio.c $(wildcard include/*.h power/*.h tools/*.h)
 	@mkdir -p build
-	$(CC) $(CFLAGS) -Iinclude -Ipower -o $@ tests/test_host.c $(CORE_SRC) $(POWER_SRC)
+	$(CC) $(CFLAGS) -Iinclude -Ipower -Itools -o $@ tests/test_host.c $(CORE_SRC) $(POWER_SRC) tools/gm20b_tool.c tools/gm20b_mmio.c
 
 clean:
 	rm -rf build

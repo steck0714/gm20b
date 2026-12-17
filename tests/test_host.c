@@ -7,6 +7,7 @@
 #include <string.h>
 #include "gm20b.h"
 #include "gm20b_power.h"   /* GPL-2.0-only module; the test links everything */
+#include "gm20b_tool.h"
 
 #define CHECK(c) do { if (!(c)) { printf("FAIL line %d: %s\n", __LINE__, #c); fails++; } } while (0)
 static int fails;
@@ -16,6 +17,8 @@ typedef struct {
     uint8_t i2c[2][256];            /* [0] = rail 0x1c, [1] = PMIC 0x3c */
     uint32_t imem[1024], dmem[1024], imem_ptr, dmem_ptr, uc_ctrl;
     int stop_started, writes, fail_i2c_after;
+    int i2c_writes, fail_from, fail_to;     /* I2C writes number [fail_from, fail_to) fail */
+    uint32_t boot0, mmio_ctrl;
     uint32_t last_ring_regs[4];
 } fake;
 
@@ -49,7 +52,7 @@ static uint32_t rd(void *c, uint32_t a)
     case T210_RST_X: return f->rst_x;
     case T210_GPU_RG_CNTRL: return f->rg;
     case T210_PLLP_OUT5: return f->pllp;
-    case GM20B_BAR0 + GM20B_BOOT_0: return gpu_up(f) ? 0x12B000A1u : 0xffffffffu;
+    case GM20B_BAR0 + GM20B_BOOT_0: return gpu_up(f) ? f->boot0 : 0xffffffffu;
     case GM20B_BAR0 + GM20B_PMC_ENABLE: return f->pmc;
     }
     if (falcon_base_hit(a, &off, &eng)) {
@@ -89,7 +92,14 @@ static void wr(void *c, uint32_t a, uint32_t v)
         case FLCN_DMEMC: f->dmem_ptr = 0; return;
         case FLCN_DMEMD: f->dmem[f->dmem_ptr++] = v; return;
         case FLCN_UC_CTRL: case FLCN_UC_CTRL_A:
-            if (v & FLCN_UC_START) {      /* "run": only our ping program is understood */
+            if (v & FLCN_UC_START) {      /* "run": the ping program, or a stand-in for the MMIO program */
+                if ((f->imem[0] & 0xffffffu) == 0x490000u) {
+                    for (i = 0; i < f->dmem[0]; i++) f->dmem[7 + 4 * i] = f->mmio_ctrl;
+                    f->dmem[1] = f->dmem[0];
+                    f->dmem[2] = 0x20202060u;
+                    f->uc_ctrl |= FLCN_UC_STOPPED;
+                    return;
+                }
                 for (i = 0; i < sizeof(ping); i++)
                     if (((f->imem[i / 4] >> (8 * (i % 4))) & 0xff) != ping[i]) return;
                 f->dmem[1] = f->dmem[0] + GM20B_PING_ADD;
@@ -111,6 +121,8 @@ static int i2r(void *c, uint8_t d, uint8_t r, uint8_t *v)
 static int i2w(void *c, uint8_t d, uint8_t r, uint8_t v)
 {
     fake *f = c;
+    int n = f->i2c_writes++;
+    if (n >= f->fail_from && n < f->fail_to) return -1;
     if (f->fail_i2c_after == 0) return -1;
     if (f->fail_i2c_after > 0) f->fail_i2c_after--;
     if (d != GM20B_I2C_RAIL && d != GM20B_I2C_PMIC) return -1;
@@ -129,6 +141,7 @@ static void init(fake *f)
     f->i2c[0][GM20B_RAIL_CTRL1] = 0x90; f->i2c[0][GM20B_RAIL_CTRL2] = 0xa1;
     f->i2c[1][GM20B_PMIC_GPIO6] = 0x02;
     f->fail_i2c_after = -1;
+    f->boot0 = 0x12B000A1u;
 }
 
 static int same_power(const fake *a, const fake *b)
@@ -213,6 +226,36 @@ int main(void)
         int k;
         for (k = 0; k <= (int)GM20B_ERR_BAD_ARG; k++) CHECK(gm20b_status_name((gm20b_status)k)[0] != '?');
         CHECK(gm20b_status_name((gm20b_status)99)[0] == '?');
+    }
+
+    /* powered, but BOOT_0 is not a GM20B: must not be reported as OK, and power must be put back */
+    init(&f); orig = f; f.boot0 = 0xbadf1234u;
+    CHECK(gm20b_tool_run(&io, GM20B_MODE_GO, &boot0) == GM20B_ERR_NO_ANSWER);
+    CHECK(same_power(&f, &orig));
+    init(&f); orig = f; f.boot0 = 0xbadf1234u;
+    CHECK(gm20b_tool_run(&io, GM20B_MODE_INFO, &boot0) == GM20B_ERR_NO_ANSWER);
+    CHECK(same_power(&f, &orig));
+
+    /* one transient I2C failure while powering off (write 5 = first restore write): retried, rail ends up off */
+    init(&f); orig = f; f.fail_from = 5; f.fail_to = 6;
+    CHECK(gm20b_tool_run(&io, GM20B_MODE_GO, &boot0) == GM20B_OK);
+    CHECK(same_power(&f, &orig));
+    /* a failure during power-on followed by a transient failure in the rollback */
+    init(&f); orig = f; f.fail_from = 2; f.fail_to = 4;
+    CHECK(gm20b_tool_run(&io, GM20B_MODE_GO, &boot0) == GM20B_ERR_WRITE_FAILED);
+    CHECK(same_power(&f, &orig));
+    /* a permanent failure is still reported, after a bounded number of tries */
+    init(&f); f.fail_from = 5; f.fail_to = 1000000;
+    CHECK(gm20b_tool_run(&io, GM20B_MODE_GO, &boot0) == GM20B_ERR_RESTORE_FAILED);
+    CHECK(f.i2c_writes < 100);
+
+    /* MMIO window: an access that is still pending when the program gives up is a failure */
+    {
+        static const gm20b_mmio_op op = { 0x409800, 0 };
+        init(&f);
+        CHECK(gm20b_falcon_mmio(&io, GM20B_FALCON_FECS, &op, 1) == GM20B_OK);
+        init(&f); f.mmio_ctrl = 0x80000000u;
+        CHECK(gm20b_falcon_mmio(&io, GM20B_FALCON_FECS, &op, 1) == GM20B_ERR_FALCON_NO_RUN);
     }
 
     printf(fails ? "%d FAILED\n" : "all tests passed\n", fails);

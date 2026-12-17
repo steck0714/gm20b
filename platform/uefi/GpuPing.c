@@ -68,13 +68,14 @@ EFI_STATUS EFIAPI GpuPingMain(EFI_HANDLE Image, EFI_SYSTEM_TABLE *St)
   EFI_STATUS S = gBS->HandleProtocol(Image, &gEfiLoadedImageProtocolGuid, (VOID **)&Li);
 
   if (EFI_ERROR(S)) return S;
+  /* before the log is touched: a typo must not delete the log of the previous run (it may name the step that hung) */
+  Mode = ModeFromOptions(Li);
+  if (Mode < 0) { Print(L"usage: GM20B.efi [dry|go|info|falcon|dump|fecs|ring|mmio]\n"); return EFI_INVALID_PARAMETER; }
   if (!EFI_ERROR(gBS->HandleProtocol(Li->DeviceHandle, &gEfiSimpleFileSystemProtocolGuid, (VOID **)&Fs)) &&
       !EFI_ERROR(Fs->OpenVolume(Fs, &Root))) {
     if (!EFI_ERROR(Root->Open(Root, &mLog, L"\\GM20B.txt", EFI_FILE_MODE_READ | EFI_FILE_MODE_WRITE, 0))) mLog->Delete(mLog);
     if (EFI_ERROR(Root->Open(Root, &mLog, L"\\GM20B.txt", EFI_FILE_MODE_CREATE | EFI_FILE_MODE_READ | EFI_FILE_MODE_WRITE, 0))) mLog = NULL;
   }
-  Mode = ModeFromOptions(Li);
-  if (Mode < 0) { Print(L"usage: GM20B.efi [dry|go|info|falcon|dump|fecs|ring|mmio]\n"); return EFI_INVALID_PARAMETER; }
 
   ZeroMem(&Io, sizeof Io);
   Io.ctx       = NULL;

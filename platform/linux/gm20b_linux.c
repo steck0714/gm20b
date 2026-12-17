@@ -113,11 +113,13 @@ int main(int argc, char **argv)
     t210_i2c_init(&d.i2c, &d, rd32, wr32, delay, NULL, NULL);
 
     printf("GM20B (%s)\n", gm20b_mode_name(mode));
-    /* Ctrl-C or a closed terminal must not end the process while the GPU rail is on. */
+    /* Ctrl-C, Ctrl-\, Ctrl-Z or a closed terminal must not end or suspend the process while the GPU rail is on. */
     signal(SIGINT, SIG_IGN);
     signal(SIGTERM, SIG_IGN);
     signal(SIGHUP, SIG_IGN);
     signal(SIGPIPE, SIG_IGN);
+    signal(SIGQUIT, SIG_IGN);
+    signal(SIGTSTP, SIG_IGN);
     st = gm20b_tool_run(&io, mode, &boot0);      /* logs "RESULT: ..." with BOOT_0 itself */
 
     if (d.log) fclose(d.log);

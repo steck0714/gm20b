@@ -104,6 +104,9 @@ NTSTATUS gm20b_win_run(int mode, PCWSTR log_path, gm20b_status *status_out, uint
     IO_STATUS_BLOCK iosb;
     NTSTATUS ns;
 
+    /* before the log file is truncated: a bad mode must not destroy the log of the previous run */
+    if (mode < GM20B_MODE_DRY || mode > GM20B_MODE_MMIO) return STATUS_INVALID_PARAMETER;
+
     RtlZeroMemory(&p, sizeof p);
     KeInitializeSpinLock(&p.bus);
     RtlInitUnicodeString(&name, (log_path && log_path[0]) ? log_path : GM20B_DEFAULT_LOG);

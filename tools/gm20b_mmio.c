@@ -51,6 +51,8 @@ gm20b_status gm20b_falcon_mmio(const gm20b_io *io, uint32_t base, const gm20b_mm
     LOG("mmio: entries finished", dout[1]);
     LOG("mmio: CAPS read by the program", dout[2]);
     LOG("mmio: CAPS read by the host", info.caps);
+    {
+    uint32_t pending = 0;
     for (k = 0; k < n; k++) {
         uint32_t cmd = dout[4 + 4 * k], val = dout[5 + 4 * k], got = dout[6 + 4 * k], ctrl = dout[7 + 4 * k];
 
@@ -58,9 +60,12 @@ gm20b_status gm20b_falcon_mmio(const gm20b_io *io, uint32_t base, const gm20b_mm
         if (cmd & GM20B_MMIO_WRITE) LOG("   value written", val);
         else LOG("   falcon got", got);
         LOG("   MMIO_CTRL after", ctrl);
+        /* the program counts an entry as finished even when its wait loop ran out: bit31 is then still set */
+        if (ctrl & 0x80000000u) { LOG("   TIMED OUT (still pending)", cmd & ~GM20B_MMIO_WRITE); pending++; }
         LOG("   host now reads", gm20b_rd(io, cmd & ~GM20B_MMIO_WRITE));
     }
-    if (dout[1] != n || dout[2] != info.caps) st = GM20B_ERR_FALCON_NO_RUN;
+    if (dout[1] != n || dout[2] != info.caps || pending) st = GM20B_ERR_FALCON_NO_RUN;
+    }
 out:
     gm20b_engine_restore(io, saved);
     return st;

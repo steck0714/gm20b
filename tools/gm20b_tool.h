@@ -37,7 +37,7 @@ gm20b_status gm20b_tool_run(const gm20b_io *io, int mode, uint32_t *boot0);
 #define GM20B_MMIO_WRITE   0x40000000u
 #define GM20B_MMIO_MAX_OPS 64u
 typedef struct gm20b_mmio_op { uint32_t cmd, value; } gm20b_mmio_op;
-/* GM20B_OK if the program finished every entry and its I[] self check (own CAPS) matched the host's read. */
+/* GM20B_OK if the program finished every entry, no access was still pending, and its I[] self check (own CAPS) matched the host's read. */
 gm20b_status gm20b_falcon_mmio(const gm20b_io *io, uint32_t base, const gm20b_mmio_op *ops, uint32_t n);
 
 #ifdef __cplusplus

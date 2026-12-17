@@ -28,7 +28,7 @@ jobs:
       - name: tests under ASan + UBSan
         run: |
           cc -std=c99 -g -O1 -fsanitize=address,undefined -fno-sanitize-recover=all \
-             -Iinclude -Ipower -o build/test_asan tests/test_host.c \
+             -Iinclude -Ipower -Itools -o build/test_asan tests/test_host.c tools/gm20b_tool.c tools/gm20b_mmio.c \
              src/gpu.c src/privring.c src/falcon.c src/selftest.c src/dump.c power/power_erista.c
           ./build/test_asan
 

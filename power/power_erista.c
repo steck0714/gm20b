@@ -79,7 +79,8 @@ gm20b_status gm20b_power_probe(const gm20b_io *io, gm20b_saved *s)
     return GM20B_OK;
 }
 
-gm20b_status gm20b_power_off(const gm20b_io *io, gm20b_saved *s)
+/* One pass over the whole restore. Returns non-zero if any step did not read back. */
+static int restore_once(const gm20b_io *io, const gm20b_saved *s)
 {
     int bad = 0;
 
@@ -109,9 +110,20 @@ gm20b_status gm20b_power_off(const gm20b_io *io, gm20b_saved *s)
         bad |= i2c_set(io, GM20B_I2C_RAIL, GM20B_RAIL_CTRL1, s->ctrl1);
         bad |= i2c_set(io, GM20B_I2C_RAIL, GM20B_RAIL_CTRL2, s->ctrl2);
     }
-    /* Keep the stage if anything failed, so that calling gm20b_power_off() again retries the whole restore. */
-    if (!bad) s->stage = 0;
-    return bad ? GM20B_ERR_RESTORE_FAILED : GM20B_OK;
+    return bad;
+}
+
+gm20b_status gm20b_power_off(const gm20b_io *io, gm20b_saved *s)
+{
+    int tries;
+
+    /* A single transient I2C error must not leave the GPU rail on, and the front ends exit after this: retry here. */
+    for (tries = 0; tries < 3; tries++) {
+        if (tries) { SAY("restore failed, trying again", (uint32_t)tries); US(1000); }
+        if (!restore_once(io, s)) { s->stage = 0; return GM20B_OK; }
+    }
+    /* The stage is kept, so that calling gm20b_power_off() again retries once more. */
+    return GM20B_ERR_RESTORE_FAILED;
 }
 
 /* Rolls back what has been done; a failed rollback wins over the original error. */

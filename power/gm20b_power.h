@@ -29,8 +29,8 @@ typedef struct gm20b_saved {
 gm20b_status gm20b_power_probe(const gm20b_io *io, gm20b_saved *saved);
 /* Powers the GPU and reads BOOT_0. On any failure everything is rolled back before returning. */
 gm20b_status gm20b_power_on(const gm20b_io *io, gm20b_saved *saved, uint32_t *boot0);
-/* Clamp, reset, clocks, PLL and rail back to what they were. Keeps going after a failure.
- * If it returns GM20B_ERR_RESTORE_FAILED, saved->stage is kept so that calling it again retries. */
+/* Clamp, reset, clocks, PLL and rail back to what they were. Keeps going after a failure, and tries the whole
+ * restore up to three times. If it returns GM20B_ERR_RESTORE_FAILED, saved->stage is kept so that calling it again retries. */
 gm20b_status gm20b_power_off(const gm20b_io *io, gm20b_saved *saved);
 
 #ifdef __cplusplus
