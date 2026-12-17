@@ -2,6 +2,8 @@
 
 The evidence is the GpuPing 0.7 / 0.8 hardware log of **one Erista console, one run per mode (2026-12-13)**.
 Unit-to-unit variation and repeatability are not known yet.
+The 0.7 logs of the seven modes up to `ring` are published:
+[W4T-Windows-Drivers, `clean/gpuping/logs/20261213-erista`](https://github.com/steck0714/W4T-Windows-Drivers/tree/winx-test/clean/gpuping/logs/20261213-erista).
 
 ## Confirmed (Erista, one console)
 
@@ -11,6 +13,14 @@ Unit-to-unit variation and repeatability are not known yet.
 - After PRIV ring init (`gm20b_privring_init`), our program runs on both FECS and GPCCS.
   Before ring init, every GPCCS register reads `0xBADF3000`.
 - In every mode the power state was restored (confirmed by reading the registers back; not an external measurement).
+
+Also visible in those logs, and easy to trip over:
+
+- `CLK_ENB_X = 0x23020780` before power-on: both GPU clock bits are already set, and the restore leaves them set.
+- `UC_CTRL = 0x00000010` (stopped) on PMU, FECS and GPCCS **before** our program is started. "Stopped" alone does not
+  show that a program ran; the self-test checks `D[4]`.
+- Unimplemented offsets in the PMC range read `0xBAD00200`, not `0xBADFxxxx`. Both are error reads. (GpuPing 0.7 only
+  recognised the second form, so its log counts 0 errors for the PMC block.)
 
 | Falcon | CAPS | IMEM | DMEM |
 |---|---|---|---|

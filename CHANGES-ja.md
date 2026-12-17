@@ -53,3 +53,9 @@
 - UEFI / Windows: モードの検証より前にログを削除・上書きしていた(typo でハング時のログが消える)。検証を先にした。
 - Linux: Ctrl-\ (SIGQUIT) で通電のまま終了、Ctrl-Z (SIGTSTP) で通電のまま停止できた。実行中は両方無視。
 - 回帰テストを `tests/test_host.c` に追加(上の1〜3)。実機では未確認。
+
+## 実機ログとの照合 (2026-12-17 追加 3)
+- 参照: W4T-Windows-Drivers `winx-test` の `clean/gpuping/logs/20261213-erista`(GpuPing 0.7、7モード)。
+- `dump`: PMC の存在しないレジスタは `0xBAD00200` を返すのに `0xbadf` しか見ておらず、値として出力してエラー 0 件と数えていた。`0xbad0xxxx` もエラー扱いにした。
+- `gm20b_falcon_exec`: 実機では開始前から `UC_CTRL=0x10`(停止)なので、OK は実行の証明にならないことをヘッダに明記。
+- テストに実機の値を追加: 電源 ON/OFF(GPU クロックが最初から ON)、開始前から停止状態の Falcon、`0xBAD00200` の dump。

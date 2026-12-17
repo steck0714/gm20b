@@ -19,6 +19,7 @@ typedef struct {
     int stop_started, writes, fail_i2c_after;
     int i2c_writes, fail_from, fail_to;     /* I2C writes number [fail_from, fail_to) fail */
     uint32_t boot0, mmio_ctrl;
+    int no_start;                   /* the Falcon ignores the start request */
     uint32_t last_ring_regs[4];
 } fake;
 
@@ -92,7 +93,7 @@ static void wr(void *c, uint32_t a, uint32_t v)
         case FLCN_DMEMC: f->dmem_ptr = 0; return;
         case FLCN_DMEMD: f->dmem[f->dmem_ptr++] = v; return;
         case FLCN_UC_CTRL: case FLCN_UC_CTRL_A:
-            if (v & FLCN_UC_START) {      /* "run": the ping program, or a stand-in for the MMIO program */
+            if ((v & FLCN_UC_START) && !f->no_start) {      /* "run": the ping program, or a stand-in for the MMIO program */
                 if ((f->imem[0] & 0xffffffu) == 0x490000u) {
                     for (i = 0; i < f->dmem[0]; i++) f->dmem[7 + 4 * i] = f->mmio_ctrl;
                     f->dmem[1] = f->dmem[0];
@@ -143,6 +144,34 @@ static void init(fake *f)
     f->fail_i2c_after = -1;
     f->boot0 = 0x12B000A1u;
 }
+
+/* ---- values recorded on the Erista console: GpuPing 0.7 logs, 2026-12-13 (see docs/STATUS.md) ---- */
+static void init_erista(fake *f)
+{
+    init(f);
+    f->clk_x = 0x23020780u;                                     /* both GPU clock bits are already on */
+    f->pllp  = 0x00030000u;
+    f->i2c[0][GM20B_RAIL_VOUT] = 0x3f;  f->i2c[0][GM20B_RAIL_DVS] = 0xbf;
+    f->i2c[0][GM20B_RAIL_CTRL1] = 0x02; f->i2c[0][GM20B_RAIL_CTRL2] = 0x9d;
+    f->i2c[1][GM20B_PMIC_GPIO6] = 0x02; f->i2c[1][GM20B_PMIC_AME] = 0x1c;
+    f->pmc = 0xC0012020u;
+    f->uc_ctrl = FLCN_UC_STOPPED;                               /* 0x10 already BEFORE the first start */
+}
+
+static struct { char msg[64]; uint32_t value; } seen[64];
+static int nseen;
+static void record(void *c, const char *msg, uint32_t value)
+{
+    (void)c;
+    if (nseen < 64) { strncpy(seen[nseen].msg, msg, 63); seen[nseen].msg[63] = 0; seen[nseen].value = value; nseen++; }
+}
+static int saw(const char *msg, uint32_t value)
+{
+    int i;
+    for (i = 0; i < nseen; i++) if (!strcmp(seen[i].msg, msg) && seen[i].value == value) return 1;
+    return 0;
+}
+static uint32_t rd_bad00200(void *c, uint32_t a) { (void)c; return a == GM20B_BAR0 ? 0x12B000A1u : 0xBAD00200u; }
 
 static int same_power(const fake *a, const fake *b)
 {
@@ -256,6 +285,52 @@ int main(void)
         CHECK(gm20b_falcon_mmio(&io, GM20B_FALCON_FECS, &op, 1) == GM20B_OK);
         init(&f); f.mmio_ctrl = 0x80000000u;
         CHECK(gm20b_falcon_mmio(&io, GM20B_FALCON_FECS, &op, 1) == GM20B_ERR_FALCON_NO_RUN);
+    }
+
+    /* power on / off from the recorded state: same values at every step as 2-go.txt, and the same state afterwards */
+    {
+        gm20b_io lio = io;
+        lio.log = record;
+        init_erista(&f); orig = f; nseen = 0;
+        CHECK(gm20b_tool_run(&lio, GM20B_MODE_GO, &boot0) == GM20B_OK);
+        CHECK(same_power(&f, &orig));
+        CHECK(saw("saved CLK_ENB_X", 0x23020780u));
+        CHECK(saw("saved PLLP_OUT5", 0x00030000u));
+        CHECK(saw("step 1: rail CONTROL1/2", 0xB0C1u));
+        CHECK(saw("step 2: both voltage slots, enable bit", 0xBFu));
+        CHECK(saw("step 3: GPIO6 high", 0x09u));
+        CHECK(saw("step 4: PLLP_OUT5 204 MHz", 0x02070000u));
+        CHECK(saw("step 5: GPU clocks on", 0x21000000u));
+        CHECK(saw("step 7: release reset with the gate clock stopped", 0x01000000u));
+        CHECK(saw("BOOT_0", 0x12B000A1u));
+        CHECK(saw("restore from stage", 7));
+    }
+
+    /* UC_CTRL already reads STOPPED before the start, so STOPPED alone proves nothing: a Falcon that never
+     * starts must still be caught by the callers that check what the program wrote */
+    init_erista(&f); f.no_start = 1;
+    CHECK(gm20b_falcon_selftest(&io, GM20B_FALCON_PMU, GM20B_PMC_ENABLE_PMU) == GM20B_ERR_FALCON_NO_RUN);
+    init_erista(&f); f.no_start = 1;
+    {
+        static const gm20b_mmio_op op = { 0x409800, 0 };
+        CHECK(gm20b_falcon_mmio(&io, GM20B_FALCON_FECS, &op, 1) == GM20B_ERR_FALCON_NO_RUN);
+    }
+    init_erista(&f); f.no_start = 1;
+    {
+        uint32_t code = 0, in = 123, out = 0;
+        /* documents the limitation of the raw call: OK, with the input still sitting in DMEM */
+        CHECK(gm20b_falcon_exec(&io, GM20B_FALCON_PMU, (const uint8_t *)&code, 4, &in, 1, &out, 1, 100) == GM20B_OK);
+        CHECK(out == 123);
+    }
+
+    /* 5-dump.txt: unimplemented PMC offsets read 0xBAD00200; those are error reads, not register values */
+    {
+        gm20b_io dio = io;
+        dio.read32 = rd_bad00200; dio.log = record; nseen = 0;
+        gm20b_dump_block(&dio, "dump PMC", 0, 0x40, 1);
+        CHECK(saw("first error value", 0xBAD00200u));
+        CHECK(saw("error reads in block", 15));
+        CHECK(!saw("reg 5700000c", 0xBAD00200u));
     }
 
     printf(fails ? "%d FAILED\n" : "all tests passed\n", fails);

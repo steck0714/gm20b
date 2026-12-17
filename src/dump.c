@@ -15,7 +15,8 @@ void gm20b_dump_block(const gm20b_io *io, const char *name, uint32_t base, uint3
         if ((off & 0xffu) == 0 && io->log) io->log(io->ctx, name, a);   /* printed first: a hang is within this 256 bytes */
         if (falcon && (off == 0x64u || (off >= 0x180u && off < 0x200u))) continue;
         v = io->read32(io->ctx, a);
-        if ((v >> 16) == 0xbadfu) { if (!errors++ && io->log) io->log(io->ctx, "first error value", v); continue; }
+        /* 0xbadfxxxx: unit off or unreachable. 0xbad0xxxx: no such register (PMC reads 0xbad00200 on the console). */
+        if ((v >> 16) == 0xbadfu || (v >> 16) == 0xbad0u) { if (!errors++ && io->log) io->log(io->ctx, "first error value", v); continue; }
         if (!v) continue;
         for (i = 0; i < 8; i++) line[4 + i] = hex[(a >> (28 - 4 * i)) & 0xfu];
         if (io->log) io->log(io->ctx, line, v);

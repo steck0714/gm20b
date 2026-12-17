@@ -64,7 +64,7 @@ void     gm20b_engine_restore(const gm20b_io *io, uint32_t saved_pmc_enable);
 unsigned gm20b_read_ptop(const gm20b_io *io, uint32_t out[GM20B_PTOP_WORDS]);
 
 /* dump.c ------------------------------------------------------------------------------- */
-/* Logs every register in [base, base+len) (offsets from BAR0) that is neither zero nor a 0xbadfxxxx error, one
+/* Logs every register in [base, base+len) (offsets from BAR0) that is neither zero nor a 0xbadfxxxx / 0xbad0xxxx error, one
  * "reg <address>" line each. The name line is logged first at every 256 bytes, so that a hang is localised.
  * falcon != 0: the Falcon code/data ports (+0x180..+0x1ff) and +0x64 are skipped, so no program memory is read out. */
 void gm20b_dump_block(const gm20b_io *io, const char *name, uint32_t base, uint32_t len, int falcon);
@@ -79,7 +79,10 @@ uint32_t gm20b_falcon_dmem_bytes(uint32_t caps);
 /* Engine must already be enabled in PMC_ENABLE. */
 gm20b_status gm20b_falcon_probe(const gm20b_io *io, uint32_t base, gm20b_falcon_info *info);
 /* Loads code at IMEM 0 and din[] at DMEM 0, starts at entry 0, waits for stop, reads dout[] from DMEM 0.
- * Only a single 256-byte code page has been verified on hardware. */
+ * Only a single 256-byte code page has been verified on hardware.
+ * GM20B_OK means "UC_CTRL reads stopped", which is NOT proof that the program ran: on the console UC_CTRL already
+ * read 0x10 (stopped) before the first start. Check a value that only the program can have written, as
+ * gm20b_falcon_selftest() and gm20b_falcon_mmio() do. */
 gm20b_status gm20b_falcon_exec(const gm20b_io *io, uint32_t base,
                                const uint8_t *code, uint32_t code_len,
                                const uint32_t *din, uint32_t din_words,
