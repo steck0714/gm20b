@@ -22,3 +22,7 @@
 
 ## 著者表記
 - 各ソースファイルの先頭に、GM20B のダンプと実機ログの著者として steck0714 を追記。上流(NVIDIA など)の表記はそのままです。
+
+## ライセンス対応 (2026-12-17)
+- hekate の著作者 (naehrwert, CTCaer) の表記を `power/`、`platform/tegra_i2c.*`、`THIRD-PARTY.txt` に追加。
+- 実行ファイルにソースとライセンスを添える `tools/package.sh` と `docs/DISTRIBUTING-ja.md` を追加し、Actions の成果物を `dist/` に変更。

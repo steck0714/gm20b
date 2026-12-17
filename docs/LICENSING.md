@@ -26,7 +26,7 @@ for example, you must offer the source that corresponds to that executable.
 | nouveau `subdev/top/gk104.c` | MIT-style (Copyright 2016 Red Hat Inc.) | same | only the engine-list address (0x22700, 64 words); no interpretation code used |
 | envytools | MIT-style (`COPYING`, several authors, 2013) | `COPYING` read | register meanings and assembling with `envyas` only; no code imported |
 | `t210_power.c` (W4T-Windows-Drivers, `test` branch) | **GPL-2.0-only**; header: Copyright (c) 2014-2019 NVIDIA CORPORATION, (C) 2010 Google, Inc., 2026 ruje0504-2 ("Lite power sequencing this file was adapted from") | file read in full on 2026-12-17 | origin of the sequence in `power/` |
-| hekate `bdk/power/max7762x.[ch]`, `max77620.h` (CTCaer) and Switchroot nvgpu `platform_gk20a_tegra.c` | GPL-2.0 | as stated in the header of `t210_power.c` (originals not checked) | rail ownership / clock-reset-clamp order, via `t210_power.c` |
+| hekate `bdk/power/max7762x.[ch]`, `max77620.h` (CTCaer) and Switchroot nvgpu `platform_gk20a_tegra.c` | GPL-2.0 | hekate headers read; Switchroot as stated in `t210_power.c` (original not checked) | rail ownership / clock-reset-clamp order, via `t210_power.c` |
 | GpuPing C sources (`clean/gpuping`) | GPL-2.0-only | SPDX line in each file | reference for the values and steps that ran on hardware |
 
 ## Why `power/` is GPL
@@ -59,9 +59,9 @@ Open points that a tool cannot settle:
 - **Upstream authors.** `power/` follows `t210_power.c`, whose header names NVIDIA (2014-2019), Google (2010) and ruje0504-2 (2026),
   and which in turn follows hekate (CTCaer) and Switchroot code. `platform/tegra_i2c.*` follows hekate `bdk/soc/i2c.c`.
   The `steck0714` line covers the owner's own work (GpuPing and this restructuring); the upstream lines stay in `power/`.
-  Do not remove them when you redistribute. hekate and Switchroot originals were not opened; ruje0504-2's Lite code was not seen.
+  Do not remove them when you redistribute. the three hekate files were opened later (GPL version 2; holders in `THIRD-PARTY.txt`), the Switchroot original was not; ruje0504-2's Lite code was not seen.
 - **GPL-2.0-only vs "or later".** The sources say `-only`, so the files stay `-only`.
-- **`com.fuc` licence** is taken from the comment in `falcon_mmio.asm`; it was not opened here.
+- **`com.fuc`** was opened: MIT-style, Copyright 2011 Red Hat Inc.
 - **AI-written code.** Its copyright status is unsettled; naming a human author does not change that.
 
 ## Cautions

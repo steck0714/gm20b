@@ -1,5 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-only
  * SPDX-FileCopyrightText: 2026 steck0714; portions derived from GPL-2.0 sources, see docs/PROVENANCE.md
+ * SPDX-FileCopyrightText: 2018 naehrwert
+ * SPDX-FileCopyrightText: 2018-2026 CTCaer (hekate, GPL-2.0-only)
  * Author: steck0714 (dumped the GM20B registers and recorded the logs on a real Erista console)
  * See tegra_i2c.h. */
 #include "tegra_i2c.h"

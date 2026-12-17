@@ -1,5 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-only
  * SPDX-FileCopyrightText: 2026 steck0714
+ * SPDX-FileCopyrightText: 2018 naehrwert
+ * SPDX-FileCopyrightText: 2019-2020 CTCaer (hekate, GPL-2.0-only)
  * Author: steck0714 (dumped the GM20B registers and recorded the logs on a real Erista console)
  * SPDX-FileCopyrightText: 2014-2019 NVIDIA CORPORATION; 2010 Google, Inc.; 2026 ruje0504-2 (sequence follows t210_power.c, see docs/PROVENANCE.md)
  * Tegra210 SoC / power-rail registers used by the GPU power sequence (Erista).

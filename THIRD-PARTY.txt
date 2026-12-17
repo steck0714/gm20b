@@ -57,3 +57,8 @@ The GPL-2.0-only code in power/, tools/ and platform/ follows GPL-2.0 sources (G
 Copyright in those sources stays with their authors (t210_power.c states: Copyright (c) 2014-2019 NVIDIA CORPORATION; (C) 2010 Google, Inc.;
 Copyright 2026 ruje0504-2).
 Keep those notices when you redistribute. See power/COPYING, docs/PROVENANCE.md and docs/LICENSING.md.
+
+5. hekate (https://github.com/CTCaer/hekate), GPL version 2. The GPL-2.0-only files in power/ and platform/tegra_i2c.* follow:
+   bdk/soc/i2c.c        Copyright (c) 2018 naehrwert, Copyright (c) 2018-2026 CTCaer
+   bdk/power/max7762x.c Copyright (c) 2018 naehrwert, Copyright (c) 2019-2020 CTCaer
+   bdk/power/max77620.h Copyright (c) 2019-2020 CTCaer

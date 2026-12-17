@@ -1,5 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-only
  * SPDX-FileCopyrightText: 2026 steck0714; portions derived from GPL-2.0 sources, see docs/PROVENANCE.md
+ * SPDX-FileCopyrightText: 2018 naehrwert
+ * SPDX-FileCopyrightText: 2018-2026 CTCaer (hekate, GPL-2.0-only)
  * Author: steck0714 (dumped the GM20B registers and recorded the logs on a real Erista console)
  * Tegra210 I2C5 master, normal (non packet) mode, 1 or 2 byte transfers. Shared by the UEFI / Linux / Windows front
  * ends. Logic taken from clean/gpuping/GpuPing.c (branch winx-test), which follows hekate bdk/soc/i2c.c. */
