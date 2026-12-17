@@ -200,6 +200,21 @@ int main(void)
         CHECK(gm20b_falcon_exec(&io, GM20B_FALCON_PMU, big, sizeof big, NULL, 0, NULL, 0, 100) == GM20B_ERR_BAD_ARG);
     }
 
+    /* sizes that would wrap in "words * 4" must be refused, not loaded (DMEM is 24 KiB on the PMU) */
+    init(&f); f.pmc |= GM20B_PMC_ENABLE_PMU;
+    {
+        static uint32_t word;
+        uint32_t code = 0;
+        CHECK(gm20b_falcon_exec(&io, GM20B_FALCON_PMU, (const uint8_t *)&code, 4, &word, 0x40000001u, &word, 1, 100) == GM20B_ERR_BAD_ARG);
+        CHECK(gm20b_falcon_exec(&io, GM20B_FALCON_PMU, (const uint8_t *)&code, 4, &word, 1, &word, 0x40000001u, 100) == GM20B_ERR_BAD_ARG);
+    }
+    /* every status has a real name */
+    {
+        int k;
+        for (k = 0; k <= (int)GM20B_ERR_BAD_ARG; k++) CHECK(gm20b_status_name((gm20b_status)k)[0] != '?');
+        CHECK(gm20b_status_name((gm20b_status)99)[0] == '?');
+    }
+
     printf(fails ? "%d FAILED\n" : "all tests passed\n", fails);
     return fails != 0;
 }

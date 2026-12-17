@@ -50,8 +50,32 @@ Third-party notices (the MIT-licensed core, include/ and src/, re-expresses the 
    for asm/falcon_ping.asm) and nouveau subdev/top/gk104.c (MIT, Copyright 2016 Red Hat Inc.; only the PTOP register
    address 0x022700 and its 64 words are used, as hardware facts).
 
-4. Reference only (no code taken): nouveau gr/fuc/com.fuc and macros.fuc (Red Hat, MIT per GpuPing's clean/PROVENANCE-ja.md;
-   not re-checked) and falcon/gm200.c; only the layout of the Falcon MMIO window registers and the load / start behaviour are used.
+4. tools/falcon_mmio.asm uses the same MMIO-window protocol as nouveau gr/fuc/com.fuc (Red Hat Inc., MIT; header checked on
+   2026-12-17: Copyright 2011 Red Hat Inc.): stage the value, write the address with the pending (and write) flag to the
+   control register, poll until the pending flag clears. The program itself is our own, but the notice is kept here as a
+   precaution. The standard MIT wording used by those sources:
+
+ Copyright 2011 Red Hat Inc.
+
+ Permission is hereby granted, free of charge, to any person obtaining a
+ copy of this software and associated documentation files (the "Software"),
+ to deal in the Software without restriction, including without limitation
+ the rights to use, copy, modify, merge, publish, distribute, sublicense,
+ and/or sell copies of the Software, and to permit persons to whom the
+ Software is furnished to do so, subject to the following conditions:
+
+ The above copyright notice and this permission notice shall be included in
+ all copies or substantial portions of the Software.
+
+ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.  IN NO EVENT SHALL
+ THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+ DEALINGS IN THE SOFTWARE.
+
+   Reference only (no code taken): nouveau falcon/gm200.c; only the load / start behaviour is compared.
 
 The GPL-2.0-only code in power/, tools/ and platform/ follows GPL-2.0 sources (GpuPing, t210_power.c, hekate bdk).
 Copyright in those sources stays with their authors (t210_power.c states: Copyright (c) 2014-2019 NVIDIA CORPORATION; (C) 2010 Google, Inc.;

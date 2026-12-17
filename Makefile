@@ -28,7 +28,7 @@ clean:
 # ---- front ends (GPL-2.0-only: they link power/ and tools/) ----
 TOOL_SRC = tools/gm20b_tool.c tools/gm20b_mmio.c platform/tegra_i2c.c
 INC      = -Iinclude -Ipower -Iplatform -Itools
-.PHONY: linux check-uefi-sources
+.PHONY: linux
 linux: build/gm20b_linux            ## needs root and /dev/mem to RUN; building is harmless
 build/gm20b_linux: platform/linux/gm20b_linux.c $(CORE_SRC) $(POWER_SRC) $(TOOL_SRC) $(wildcard include/*.h power/*.h tools/*.h platform/*.h)
 	@mkdir -p build

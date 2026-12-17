@@ -26,3 +26,14 @@
 ## ライセンス対応 (2026-12-17)
 - hekate の著作者 (naehrwert, CTCaer) の表記を `power/`、`platform/tegra_i2c.*`、`THIRD-PARTY.txt` に追加。
 - 実行ファイルにソースとライセンスを添える `tools/package.sh` と `docs/DISTRIBUTING-ja.md` を追加し、Actions の成果物を `dist/` に変更。
+
+## 点検と修正 (2026-12-17 追加)
+- `.gitgnore` を `.gitignore` に直した(綴り間違いで `build/` などが無視されていなかった)。
+- `Makefile` の `.PHONY` から存在しない `check-uefi-sources` を削除。
+- `gm20b_falcon_exec`: DMEM のサイズ検査 `words * 4` が 2^30 語以上でオーバーフローして素通りしていたのを、割り算で比べる形に変更。
+- `gm20b_tool_run`: 範囲外の `mode` を電源投入の前に `BAD_ARG` で拒否(Windows 版は呼び出し側の整数をそのまま渡すため)。
+- `gm20b_status_name`: 名前表と enum の個数がずれたらコンパイルエラーになる検査を追加。
+- `tools/build-uefi.sh` / `tools/package.sh`: 実行権限がなく README の手順どおりに起動できなかったので付与。引数がないときは使い方を表示。
+- `tools/package.sh`: EDK II をリポジトリ内に置いた場合(CI)に `source.tar.gz` へ EDK II が丸ごと入るのを除外。`.gitignore` に `dist/` と `edk2/` を追加。
+- `.github/workflows/build.yml` が README と上の記述にあるのに存在しなかったので追加。
+- クレジット: `src/privring.c`(NVIDIA 2014)、`src/falcon.c`(NVIDIA 2016)、`tools/falcon_mmio.asm`(Red Hat 2011)に上流の著作権行を追加。`THIRD-PARTY.txt` 4 に Red Hat の MIT 表記を追加。上流の表記(nouveau 2件、hekate 3件、`com.fuc`)を実物と照合した。EDK II との併用の注意を `docs/LICENSING.md` と `docs/DISTRIBUTING-ja.md` に追記。

@@ -78,6 +78,8 @@ gm20b_status gm20b_tool_run(const gm20b_io *io, int mode, uint32_t *boot0)
     gm20b_status st, r;
 
     *boot0 = 0;
+    /* A bad mode must not power the GPU: gm20b_win_run() hands the caller's integer straight to this function. */
+    if (mode < GM20B_MODE_DRY || mode > GM20B_MODE_MMIO) { st = GM20B_ERR_BAD_ARG; goto done; }
     SAY("target: Erista (Tegra210) only; Mariko is not supported", 0);
     st = gm20b_power_probe(io, &saved);
     if (st != GM20B_OK) goto done;

@@ -1,4 +1,5 @@
 ## SPDX-License-Identifier: GPL-2.0-only
+## SPDX-FileCopyrightText: 2026 steck0714
 ## Author: steck0714 (dumped the GM20B registers and recorded the logs on a real Erista console)
 [Defines]
   PLATFORM_NAME = GM20B

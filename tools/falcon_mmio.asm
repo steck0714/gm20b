@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // SPDX-FileCopyrightText: 2026 steck0714; portions derived from GPL-2.0 sources, see docs/PROVENANCE.md
+// SPDX-FileCopyrightText: 2011 Red Hat Inc. (MMIO window protocol of nouveau gr/fuc/com.fuc, MIT; see THIRD-PARTY.txt)
 // Author: steck0714 (dumped the GM20B registers and recorded the logs on a real Erista console)
 // Our own FECS/GPCCS program: reach GPU registers through the Falcon's MMIO window and record what comes back.
 // The window (MMIO_CTRL/RDVAL/WRVAL at +0x728/+0x72c/+0x730, bit31 = pending, bit30 = write, I[] address =

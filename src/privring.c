@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: MIT
  * SPDX-FileCopyrightText: 2026 steck0714
+ * SPDX-FileCopyrightText: 2014 NVIDIA CORPORATION (sequence of nouveau gk20a privring, MIT; see THIRD-PARTY.txt)
  * Author: steck0714 (dumped the GM20B registers and recorded the logs on a real Erista console)
  * PRIV ring initialisation. The register sequence is the one of gk20a_privring_init_privring_ring() in Linux nouveau
  * (drivers/gpu/drm/nouveau/nvkm/subdev/privring/gk20a.c, MIT, Copyright (c) 2014 NVIDIA CORPORATION), re-expressed

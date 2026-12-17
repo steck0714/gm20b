@@ -1,4 +1,6 @@
 build/
+dist/
+edk2/
 *.o
 *.efi
 *.sys

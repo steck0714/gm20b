@@ -61,7 +61,15 @@ Open points that a tool cannot settle:
   The `steck0714` line covers the owner's own work (GpuPing and this restructuring); the upstream lines stay in `power/`.
   Do not remove them when you redistribute. the three hekate files were opened later (GPL version 2; holders in `THIRD-PARTY.txt`), the Switchroot original was not; ruje0504-2's Lite code was not seen.
 - **GPL-2.0-only vs "or later".** The sources say `-only`, so the files stay `-only`.
-- **`com.fuc`** was opened: MIT-style, Copyright 2011 Red Hat Inc.
+- **`com.fuc`** was opened: MIT-style, Copyright 2011 Red Hat Inc. Its MMIO-window protocol is what `tools/falcon_mmio.asm`
+  uses, so the notice is now in `THIRD-PARTY.txt` item 4 (the program itself is our own).
+- **Upstream headers re-checked on 2026-12-17** (raw files): nouveau `privring/gk20a.c` (NVIDIA 2014, MIT) and `falcon/v1.c`
+  (NVIDIA 2016, MIT); hekate `bdk/soc/i2c.c` (naehrwert 2018, CTCaer 2018-2026), `bdk/power/max7762x.c` (naehrwert 2018,
+  CTCaer 2019-2020), `bdk/power/max77620.h` (CTCaer 2019-2020): all GPL **version 2 only**, no "or later", which matches
+  `GPL-2.0-only` here. Not re-checked: Switchroot nvgpu, ruje0504-2's code.
+- **EDK II in `GM20B.efi`.** The UEFI build links EDK II MdePkg libraries (BSD-2-Clause-Patent, `edk2-License.txt` in `dist/`)
+  into a GPL-2.0-only program. Whether that combination is fine is a legal judgement call (the patent clause is the
+  usual question); decide before you publish the `.efi`.
 - **AI-written code.** Its copyright status is unsettled; naming a human author does not change that.
 
 ## Cautions

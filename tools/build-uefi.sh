@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-2.0-only
+# SPDX-FileCopyrightText: 2026 steck0714
 # Author: steck0714 (dumped the GM20B registers and recorded the logs on a real Erista console)
 # usage: tools/build-uefi.sh EDK2_DIR   -> build/GM20B.efi (AArch64). Needs built BaseTools and gcc-aarch64-linux-gnu.
 set -euo pipefail
+[ $# -eq 1 ] && [ -d "$1" ] || { echo "usage: $0 EDK2_DIR" >&2; exit 2; }
 ROOT=$(cd "$(dirname "$0")/.." && pwd); EDK2=$(cd "$1" && pwd)
 WS=$(mktemp -d); trap 'rm -rf "$WS"' EXIT
 mkdir -p "$WS/GM20B" "$WS/Conf" "$ROOT/build"

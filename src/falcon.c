@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: MIT
  * SPDX-FileCopyrightText: 2026 steck0714
+ * SPDX-FileCopyrightText: 2016 NVIDIA CORPORATION (load / start order of nouveau falcon v1, MIT; see THIRD-PARTY.txt)
  * Author: steck0714 (dumped the GM20B registers and recorded the logs on a real Erista console)
  * Falcon v5/v6 control: probe, load our own code, start, wait, read results.
  * The load / start order (IMEM auto-increment with a new tag every 256 bytes, DMEM auto-increment, start through
@@ -60,7 +61,7 @@ gm20b_status gm20b_falcon_exec(const gm20b_io *io, uint32_t base,
     if (st != GM20B_OK) return st;
     if (!code || !code_len || code_len > info.imem_bytes) return GM20B_ERR_BAD_ARG;
     if ((din_words > 0 && !din) || (dout_words > 0 && !dout)) return GM20B_ERR_BAD_ARG;
-    if (din_words * 4u > info.dmem_bytes || dout_words * 4u > info.dmem_bytes) return GM20B_ERR_BAD_ARG;
+    if (din_words > info.dmem_bytes / 4u || dout_words > info.dmem_bytes / 4u) return GM20B_ERR_BAD_ARG;   /* no overflow */
 
     /* IMEM: whole 256-byte pages, auto-increment from address 0; the tag is the page number */
     pages = (code_len + FLCN_PAGE_BYTES - 1) / FLCN_PAGE_BYTES;
