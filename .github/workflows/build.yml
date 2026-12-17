@@ -1,0 +1,90 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# SPDX-FileCopyrightText: 2026 steck0714
+# Builds and tests everything that can be built without a console. Nothing here runs on hardware.
+name: build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # Pinned so that builds are repeatable. The exact commit is also written to dist/edk2-commit.txt.
+  EDK2_REF: edk2-stable202611
+
+jobs:
+  host:
+    name: host build and tests (x86-64)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: make core
+      - run: make test
+      - run: make template
+      - run: make linux
+      - name: tests under ASan + UBSan
+        run: |
+          cc -std=c99 -g -O1 -fsanitize=address,undefined -fno-sanitize-recover=all \
+             -Iinclude -Ipower -o build/test_asan tests/test_host.c \
+             src/gpu.c src/privring.c src/falcon.c src/selftest.c src/dump.c power/power_erista.c
+          ./build/test_asan
+
+  linux-arm64:
+    name: Linux tool (arm64 cross build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y gcc-aarch64-linux-gnu
+      - run: make linux CC=aarch64-linux-gnu-gcc
+      - run: cp build/gm20b_linux build/gm20b_linux-arm64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gm20b_linux-arm64
+          path: build/gm20b_linux-arm64
+
+  uefi:
+    name: UEFI application (EDK II, AArch64)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: tianocore/edk2
+          ref: ${{ env.EDK2_REF }}
+          path: edk2
+          submodules: recursive
+      - run: sudo apt-get update && sudo apt-get install -y gcc-aarch64-linux-gnu build-essential nasm uuid-dev python3
+      - run: make -C edk2/BaseTools
+      - run: tools/build-uefi.sh edk2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GM20B.efi
+          path: build/GM20B.efi
+
+  package:
+    name: dist/ (binaries together with sources and licences)
+    needs: [host, linux-arm64, uefi]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: tianocore/edk2
+          ref: ${{ env.EDK2_REF }}
+          path: edk2
+      - uses: actions/download-artifact@v4
+        with:
+          name: gm20b_linux-arm64
+          path: build
+      - uses: actions/download-artifact@v4
+        with:
+          name: GM20B.efi
+          path: build
+      - run: tools/package.sh edk2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
