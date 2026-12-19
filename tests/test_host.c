@@ -99,7 +99,7 @@ static void wr(void *c, uint32_t a, uint32_t v)
                 if ((f->imem[0] & 0xffffffu) == 0x490000u) {
                     for (i = 0; i < f->dmem[0]; i++) f->dmem[7 + 4 * i] = f->mmio_ctrl;
                     f->dmem[1] = f->dmem[0];
-                    f->dmem[2] = 0x20202060u;
+                    f->dmem[2] = which == 2 ? 0x20101838u : 0x20202060u;
                     f->uc_ctrl |= FLCN_UC_STOPPED;
                     return;
                 }
@@ -160,12 +160,12 @@ static void init_erista(fake *f)
     f->uc_ctrl = FLCN_UC_STOPPED;                               /* 0x10 already BEFORE the first start */
 }
 
-static struct { char msg[64]; uint32_t value; } seen[64];
+static struct { char msg[64]; uint32_t value; } seen[2048];
 static int nseen;
 static void record(void *c, const char *msg, uint32_t value)
 {
     (void)c;
-    if (nseen < 64) { strncpy(seen[nseen].msg, msg, 63); seen[nseen].msg[63] = 0; seen[nseen].value = value; nseen++; }
+    if (nseen < 2048) { strncpy(seen[nseen].msg, msg, 63); seen[nseen].msg[63] = 0; seen[nseen].value = value; nseen++; }
 }
 static int saw(const char *msg, uint32_t value)
 {
@@ -374,6 +374,25 @@ int main(void)
         init_erista(&f); nseen = 0;
         CHECK(gm20b_tool_run(&lio, GM20B_MODE_GO, &boot0) == GM20B_OK);
         CHECK(saw("RESULT: OK", 0x12B000A1u));
+    }
+
+    /* 8-mmio.txt / 9-survey.txt (GpuPing 0.9): modes by name, survey read-only and PMC_ENABLE handed back, mmio runs
+     * the 13 + 6 entries of the 0.9 lists */
+    {
+        gm20b_io lio = io;
+        lio.log = record;
+        CHECK(gm20b_mode_from_name("survey") == GM20B_MODE_SURVEY && gm20b_mode_from_name("mmio") == GM20B_MODE_MMIO);
+        CHECK(!strcmp(gm20b_mode_name(GM20B_MODE_SURVEY), "survey") && gm20b_mode_from_name("surveyx") < 0);
+        init_erista(&f); orig = f; nseen = 0;
+        CHECK(gm20b_tool_run(&lio, GM20B_MODE_SURVEY, &boot0) == GM20B_OK);
+        CHECK(same_power(&f, &orig) && f.pmc == orig.pmc);
+        CHECK(saw("survey: PMC_ENABLE restored", 0xC0012020u));
+        CHECK(saw("scan FBPA", 0x579A0000u) && saw("scan GPC0 TPC0", 0x57504000u) && saw("RESULT: OK", 0x12B000A1u));
+        init_erista(&f); orig = f; nseen = 0;
+        CHECK(gm20b_tool_run(&lio, (int)GM20B_MODE_SURVEY + 1, &boot0) == GM20B_ERR_BAD_ARG && f.writes == 0);
+        init_erista(&f); orig = f; nseen = 0;
+        CHECK(gm20b_tool_run(&lio, GM20B_MODE_MMIO, &boot0) == GM20B_OK);
+        CHECK(same_power(&f, &orig) && saw("mmio: entries finished", 13) && saw("mmio: entries finished", 6));
     }
 
     printf(fails ? "%d FAILED\n" : "all tests passed\n", fails);

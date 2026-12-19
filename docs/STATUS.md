@@ -3,9 +3,9 @@
 The evidence is the GpuPing 0.7 / 0.8 hardware log of **one Erista console, two runs per mode: GpuPing 0.7 on 2026-12-13 and GpuPing 0.8 on 2026-12-19**.
 The two runs agree on every value recorded here (see below), so the results repeat on that unit. Unit-to-unit variation is
 not known yet.
-The GpuPing **0.8** logs of the seven modes up to `ring` are kept in this repository:
-[`logs/20261219-erista-0.8/`](../logs/20261219-erista-0.8) (recorded 2026-12-19). They agree with the values this repository took from the 0.7 logs
-(power steps, `BOOT_0`, `PMC_ENABLE`, PTOP, Falcon `CAPS`, the ping result, the restore stage). The 0.7 logs are published:
+The GpuPing **0.9** logs of all nine modes, including the first `mmio` and `survey` runs, are kept in this repository:
+[`logs/20261219-erista-0.9/`](../logs/20261219-erista-0.9) (recorded 2026-12-19). The first seven agree with the values this repository took
+from the 0.7 / 0.8 logs (power steps, `BOOT_0`, `PMC_ENABLE`, PTOP, Falcon `CAPS`, the ping result, the restore stage). The 0.7 logs are published:
 [W4T-Windows-Drivers, `clean/gpuping/logs/20261213-erista`](https://github.com/steck0714/W4T-Windows-Drivers/tree/winx-test/clean/gpuping/logs/20261213-erista).
 
 ## Confirmed (Erista, one console)
@@ -37,13 +37,32 @@ Also visible in those logs, and easy to trip over:
 | FECS | `0x20202060` | 24 KiB | 4 KiB |
 | GPCCS | `0x20101838` | 14 KiB | 3 KiB |
 
+## `mmio` and `survey` (GpuPing 0.9, 2026-12-19, `logs/20261219-erista-0.9/`)
+
+`mmio`: FECS ran 13 entries and GPCCS 6, every one finished, and the program's own CAPS read through `I[]` matched the host's.
+- **GR registers can be read and written from our own Falcon program.** The CC_SCRATCH registers (`0x409800`, `0x502800`,
+  `0x41a800`) read back what was written, both from the Falcon and from the host. `0x409604`, `0x502608`, `0x400100`, `0x400500` agree with the host.
+- **Outside graphics, the Falcon gets an error.** BOOT_0 (`0x000000`), PMC_ENABLE (`0x000200`) and PTIMER (`0x009400` / `0x009410`)
+  read `0xBADF1100` from inside FECS and GPCCS, while the host reads them normally. The library marks those lines
+  `(error value: not reachable from this Falcon)`. `MMIO_CTRL` does not tell the two cases apart (`0x08...` either way).
+- `0x41a800` (GPCCS broadcast address) and `0x502800` (GPC0) are the same register: a write through one is seen through the other.
+- `0x400700` reads `0x00400081` in the Falcon and `0x00400000` on the host: a status register, probably busy while the Falcon runs (not checked).
+
+`survey` (read only; `PMC_ENABLE` was `0xC0012020` again afterwards, no hang):
+- PTIMER counts (`TIME_0` delta `0x9A840` over a 1 ms wait). `0x120058 = 0`. The clamp is off.
+- Readable: PRI ring, parts of PBUS / LTC / PFUSE, PTHERM, PCLOCK / PLL, PGRAPH, GPC broadcast / GPC0, and many registers of GPC0 TPC0.
+- Not readable: PFB / MC, copy engine 0 and FBPA (`0xBADF1100` for the whole block), PFIFO / PBDMA with the engine disabled (`0xBAD0DA00`).
+  PFIFO enabled: some registers read (`0x2004`, `0x2250`, ...), most still `0xBAD00200`. PRAMIN: all `0xFFFFFFFF`.
+- 0.9 also read `0xBAD0DA00` and `0xBAD00200` as error values; both are handled by `gm20b_dump_block`.
+
 ## Not confirmed
 
 - Whether 3D works. The only code that ran is a 20-byte program that adds and halts.
 - Whether non-secure code can touch the protected registers that context switching needs.
   Linux nouveau starts the GM20B FECS with signed firmware (ACR).
-- Whether our FECS / GPCCS programs can read and write internal GR registers. This is the `mmio` mode: it is
-  implemented in `tools/gm20b_mmio.c`, but no result has been recorded yet.
+- Anything that needs the framebuffer / memory controller: PFB / MC, the copy engine and FBPA read `0xBADF1100` in the
+  `survey`, and the PRAMIN window reads `0xFFFFFFFF`. Whether they can be brought up without firmware is not known.
+- Context switching and 3D. FECS / GPCCS can reach the GR registers (below), but nothing was run beyond reads and the scratch registers.
 - Loading code larger than one 256-byte page. `gm20b_falcon_exec` supports it, but only one page was tried on hardware.
 - **Mariko** (revised Switch, Switch Lite, OLED). The power rail is probably different, and `gm20b_power_probe` only
   lets the measured Erista rail through. Not tested; do not try it.
@@ -60,10 +79,12 @@ Also visible in those logs, and easy to trip over:
 | `dump` | OK (FECS / GPCCS read `0xBADFxxxx` because those engines stay disabled there; 0.8 log) |
 | `fecs` | FALCON_DID_NOT_RUN (FECS ran, GPCCS unreachable without the ring: expected) |
 | `ring` | OK (both FECS and GPCCS ran) |
-| `mmio` | not run yet |
+| `mmio` | OK (0.9 log: 13 + 6 entries, see above) |
+| `survey` | OK (0.9 log: read only, nothing hung) |
 
 ## Next steps (candidates)
 
 1. On a real Erista, run `gm20b_power_probe` → `gm20b_power_on` → `gm20b_power_off` and check that the result matches GpuPing.
-2. Run `mmio` and record, register by register, which are readable and which are refused.
-3. If they are readable, consider our own context switching. If they are refused, 3D without firmware stops there.
+2. ~~Run `mmio`~~ Done: the GR registers are reachable. Next: what the Falcon can write beyond CC_SCRATCH (still only the scratch registers were written).
+3. Find out how the memory side (PFB / MC / FBPA) is brought up. Without it nothing in the GPU can use memory.
+4. Consider our own context switching, now that FECS / GPCCS are known to reach the GR registers.

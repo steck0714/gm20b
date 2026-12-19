@@ -7,9 +7,9 @@
 
 #define SAY(s, v) do { if (io->log) io->log(io->ctx, (s), (v)); } while (0)
 
-static const char *const names[] = { "dry", "go", "info", "falcon", "dump", "fecs", "ring", "mmio" };
+static const char *const names[] = { "dry", "go", "info", "falcon", "dump", "fecs", "ring", "mmio", "survey" };
 
-/* Register offsets from BAR0 that each Falcon is asked to reach (same lists as GpuPing 0.8).
+/* Register offsets from BAR0 that each Falcon is asked to reach (same lists as GpuPing 0.9, which ran on the console: 13 and 6 entries).
  * The only writes go to CC_SCRATCH registers, which exist to hold scratch values. */
 static const gm20b_mmio_op fecs_ops[] = {
     { 0x000000, 0 },                                                    /* BOOT_0, outside graphics */
@@ -18,11 +18,15 @@ static const gm20b_mmio_op fecs_ops[] = {
     { 0x400700, 0 },                                                    /* graphics status */
     { 0x502608, 0 },                                                    /* cluster 0 core count */
     { 0x502800 | GM20B_MMIO_WRITE, 0x13572468 }, { 0x502800, 0 },       /* cluster 0 GPCCS scratch */
+    { 0x009400, 0 }, { 0x009410, 0 },                                   /* PTIMER: outside graphics */
+    { 0x000200, 0 },                                                    /* PMC_ENABLE seen from inside */
+    { 0x400100, 0 }, { 0x400500, 0 },                                   /* PGRAPH interrupt / FIFO control, read only */
 };
 static const gm20b_mmio_op gpccs_ops[] = {
     { 0x000000, 0 },
     { 0x41a800 | GM20B_MMIO_WRITE, 0x24681357 }, { 0x41a800, 0 },       /* GPCCS scratch, address as nouveau uses it */
     { 0x502800, 0 }, { 0x502608, 0 },
+    { 0x009400, 0 },                                                    /* PTIMER from the per-cluster Falcon */
 };
 #define COUNT(a) ((uint32_t)(sizeof(a) / sizeof((a)[0])))
 
@@ -74,6 +78,68 @@ static void dump_all(const gm20b_io *io)
     gm20b_dump_block(io, "dump GPCCS falcon", GM20B_FALCON_GPCCS, 0x400, 1);
 }
 
+/* What survey() scans: { name, offset from BAR0, length, PMC_ENABLE bits to set }. All reads. Blocks whose enable bit is
+ * not confirmed stay at the END: a hang loses everything after it, and the log shows which block it was. This is the table
+ * of GpuPing 0.9 (it ran on the console without a hang). */
+typedef struct { const char *name; uint32_t base, len, enable; } survey_block;
+static const survey_block survey_blocks[] = {
+    { "scan PRI ring",                0x120000, 0x100, 0 },
+    { "scan PRI ring (gpc/fbp)",      0x122000, 0x100, 0 },
+    { "scan PBUS",                    0x001000, 0x400, 0 },
+    { "scan PFB / MC",                0x100000, 0x400, 0 },
+    { "scan LTC",                     0x17e000, 0x100, 0 },
+    { "scan PTHERM",                  0x020000, 0x200, 0 },
+    { "scan PFUSE (read only)",       0x021000, 0x200, 0 },
+    { "scan PCLOCK / PLLs",           0x137000, 0x400, 0 },
+    { "scan PFIFO (engine disabled)", 0x002000, 0x400, 0 },
+    { "scan PBDMA",                   0x040000, 0x200, 0 },
+    { "scan PFIFO (engine enabled)",  0x002000, 0x400, GM20B_PMC_ENABLE_PFIFO },
+    { "scan PRAMIN window",           0x700000, 0x100, GM20B_PMC_ENABLE_PFIFO },
+    { "scan PGRAPH",                  0x400000, 0x400, GM20B_PMC_ENABLE_GR },
+    { "scan GPC broadcast",           0x418000, 0x400, GM20B_PMC_ENABLE_GR },
+    { "scan GPC0",                    0x500000, 0x400, GM20B_PMC_ENABLE_GR },
+    { "scan GPC0 TPC0",               0x504000, 0x400, GM20B_PMC_ENABLE_GR },
+    { "scan copy engine 0",           0x104000, 0x400, 0 },
+    { "scan FBPA",                    0x9a0000, 0x200, 0 },
+};
+
+#define MC_FLUSH_CTRL   0x70019970u     /* memory controller flush, as GpuProbe logs it */
+#define MC_FLUSH_STATUS 0x70019974u
+
+/* Read only, after the ring is up. PMC_ENABLE is put back at the end. */
+static void survey(const gm20b_io *io)
+{
+    uint32_t enable0 = gm20b_rd(io, GM20B_PMC_ENABLE), t0, u0, last = 0, i;
+
+    SAY("survey: PMC_ENABLE", enable0);
+    SAY("survey: PRI ring status", gm20b_rd(io, GM20B_PRIV_STATUS));
+    SAY("survey: CAR RST_X", io->read32(io->ctx, T210_RST_X));
+    SAY("survey: CAR CLK_ENB_X", io->read32(io->ctx, T210_CLK_ENB_X));
+    SAY("survey: CAR PLLP_OUT5", io->read32(io->ctx, T210_PLLP_OUT5));
+    SAY("survey: PMC GPU_RG_CNTRL (clamp)", io->read32(io->ctx, T210_GPU_RG_CNTRL));
+    SAY("survey: MC flush ctrl", io->read32(io->ctx, MC_FLUSH_CTRL));
+    SAY("survey: MC flush status", io->read32(io->ctx, MC_FLUSH_STATUS));
+
+    /* PTIMER twice, 1 ms apart: a changing value shows the GPU clock domain is running */
+    t0 = gm20b_rd(io, GM20B_PTIMER_TIME_0);
+    io->delay_us(io->ctx, 1000);
+    u0 = gm20b_rd(io, GM20B_PTIMER_TIME_0);
+    SAY("survey: PTIMER TIME_0 first", t0);
+    SAY("survey: PTIMER TIME_0 after 1 ms", u0);
+    SAY("survey: PTIMER TIME_0 delta", u0 - t0);
+
+    for (i = 0; i < sizeof(survey_blocks) / sizeof(survey_blocks[0]); i++) {
+        if (survey_blocks[i].enable != last) {          /* the bits this block needs, on top of the saved value */
+            gm20b_wr(io, GM20B_PMC_ENABLE, enable0 | survey_blocks[i].enable);
+            io->delay_us(io->ctx, 100);
+            last = survey_blocks[i].enable;
+        }
+        gm20b_dump_block(io, survey_blocks[i].name, survey_blocks[i].base, survey_blocks[i].len, 0);
+    }
+    gm20b_wr(io, GM20B_PMC_ENABLE, enable0);
+    SAY("survey: PMC_ENABLE restored", gm20b_rd(io, GM20B_PMC_ENABLE));
+}
+
 gm20b_status gm20b_tool_run(const gm20b_io *io, int mode, uint32_t *boot0)
 {
     gm20b_saved saved;
@@ -81,7 +147,7 @@ gm20b_status gm20b_tool_run(const gm20b_io *io, int mode, uint32_t *boot0)
 
     *boot0 = 0;
     /* A bad mode must not power the GPU: gm20b_win_run() hands the caller's integer straight to this function. */
-    if (mode < GM20B_MODE_DRY || mode > GM20B_MODE_MMIO) { st = GM20B_ERR_BAD_ARG; goto done; }
+    if (mode < GM20B_MODE_DRY || mode > GM20B_MODE_SURVEY) { st = GM20B_ERR_BAD_ARG; goto done; }
     SAY("target: Erista (Tegra210) only; Mariko is not supported", 0);
     st = gm20b_power_probe(io, &saved);
     if (st != GM20B_OK) goto done;
@@ -98,7 +164,8 @@ gm20b_status gm20b_tool_run(const gm20b_io *io, int mode, uint32_t *boot0)
         if (mode == GM20B_MODE_FALCON || mode == GM20B_MODE_DUMP)
             if (gm20b_falcon_selftest(io, GM20B_FALCON_PMU, GM20B_PMC_ENABLE_PMU) != GM20B_OK)
                 st = GM20B_ERR_FALCON_NO_RUN;
-        if (mode == GM20B_MODE_RING || mode == GM20B_MODE_MMIO) gm20b_privring_init(io);
+        if (mode == GM20B_MODE_RING || mode == GM20B_MODE_MMIO || mode == GM20B_MODE_SURVEY) gm20b_privring_init(io);
+        if (mode == GM20B_MODE_SURVEY) survey(io);
         if (mode == GM20B_MODE_MMIO) {                               /* try both, whatever the first one does */
             if (gm20b_falcon_mmio(io, GM20B_FALCON_FECS, fecs_ops, COUNT(fecs_ops)) != GM20B_OK) st = GM20B_ERR_FALCON_NO_RUN;
             if (gm20b_falcon_mmio(io, GM20B_FALCON_GPCCS, gpccs_ops, COUNT(gpccs_ops)) != GM20B_OK) st = GM20B_ERR_FALCON_NO_RUN;

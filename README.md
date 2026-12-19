@@ -53,11 +53,12 @@ Details and sources: [docs/LICENSING.md](docs/LICENSING.md), [docs/PROVENANCE.md
 | 20-byte ping program on a Falcon | `gm20b_falcon_selftest` | `src/` (MIT) |
 | Register dump helper | `gm20b_dump_block` | `src/` (MIT) |
 | Falcon MMIO window access (`mmio` mode) | `gm20b_falcon_mmio` | `tools/` (GPL) |
+| Read-only register survey (`survey` mode) | `gm20b_tool_run` | `tools/` (GPL) |
 
 ## What does not work yet (not verified)
 
-3D, context switching, signed firmware (ACR), display, Mariko (Switch Lite / OLED / revised Switch). The `mmio` mode is
-implemented but its results have not been recorded yet. See [docs/STATUS.md](docs/STATUS.md).
+3D, context switching, signed firmware (ACR), display, Mariko (Switch Lite / OLED / revised Switch). Our own Falcon programs
+reach the GR registers (`mmio`), but the memory side (PFB / MC / FBPA) cannot be read yet (`survey`). See [docs/STATUS.md](docs/STATUS.md).
 
 ## Run modes
 
@@ -73,6 +74,7 @@ Each mode includes the one before it, so a refusal or a hang shows exactly how f
 | `fecs` | `info` + our program on FECS and GPCCS (GPCCS is expected NOT to answer without the ring) |
 | `ring` | `info` + ring init, then as `fecs`: both answer |
 | `mmio` | `info` + ring init, then FECS / GPCCS reach GPU registers through the Falcon MMIO window |
+| `survey` | `info` + ring init, then a read-only scan of the GPU register blocks; `PMC_ENABLE` is put back |
 
 The log is written **before** each risky step, so if the console hangs, the last line names the step.
 
@@ -105,7 +107,7 @@ if (gm20b_power_on(&io, &saved, &boot0) == GM20B_OK && gm20b_boot0_is_gm20b(boot
 | `asm/` | Falcon test program source (`falcon_ping.asm`) |
 | `tests/` | host-side test with a fake Tegra210 / GM20B |
 | `docs/` | status, licensing, provenance, porting guide |
-| `logs/` | GpuPing 0.8 hardware logs of the seven modes up to `ring` (one Erista console, 2026-12-19) |
+| `logs/` | GpuPing 0.9 hardware logs of all nine modes (one Erista console, 2026-12-19) |
 
 ## Build and test (host, no hardware)
 

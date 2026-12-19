@@ -20,10 +20,11 @@ enum gm20b_mode {
     GM20B_MODE_DUMP,        /* falcon + log registers of PMC / PMU / FECS / GPCCS (no code memory) */
     GM20B_MODE_FECS,        /* info + our program on FECS and GPCCS (GPCCS is expected NOT to answer without ring) */
     GM20B_MODE_RING,        /* info + ring init, then as fecs: both FECS and GPCCS answer */
-    GM20B_MODE_MMIO         /* info + ring init, then FECS / GPCCS reach GPU registers through the Falcon MMIO window */
+    GM20B_MODE_MMIO,        /* info + ring init, then FECS / GPCCS reach GPU registers through the Falcon MMIO window */
+    GM20B_MODE_SURVEY       /* info + ring init, then a read-only scan of the GPU register blocks (PMC_ENABLE is put back) */
 };
 
-/* Returns the mode for "dry", "go", "info", "falcon", "dump", "fecs", "ring", "mmio", or -1. */
+/* Returns the mode for "dry", "go", "info", "falcon", "dump", "fecs", "ring", "mmio", "survey", or -1. */
 int gm20b_mode_from_name(const char *name);
 const char *gm20b_mode_name(int mode);
 

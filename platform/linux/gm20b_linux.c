@@ -3,7 +3,7 @@
  * Author: steck0714 (dumped the GM20B registers and recorded the logs on a real Erista console)
  * Linux user-space front end: physical MMIO through /dev/mem, Tegra I2C5 driven directly (same code as UEFI / Windows).
  *
- *   sudo ./gm20b_linux [dry|go|info|falcon|dump|fecs|ring|mmio]      (default: dry, which changes nothing)
+ *   sudo ./gm20b_linux [dry|go|info|falcon|dump|fecs|ring|mmio|survey]      (default: dry, which changes nothing)
  *
  * Needs root and a kernel that allows /dev/mem for these ranges (CONFIG_STRICT_DEVMEM off or iomem=relaxed).
  * Do NOT run it while the kernel's own Tegra GPU / I2C driver owns the hardware: gm20b_power_probe refuses when the
@@ -92,7 +92,7 @@ int main(int argc, char **argv)
     uint32_t boot0;
     gm20b_status st;
 
-    if (mode < 0) { fprintf(stderr, "usage: %s [dry|go|info|falcon|dump|fecs|ring|mmio]\n", argv[0]); return 1; }
+    if (mode < 0) { fprintf(stderr, "usage: %s [dry|go|info|falcon|dump|fecs|ring|mmio|survey]\n", argv[0]); return 1; }
     memset(&d, 0, sizeof d);
     d.fd = open("/dev/mem", O_RDWR | O_SYNC);
     if (d.fd < 0) { perror("open /dev/mem (need root, and a kernel that allows it)"); return 2; }

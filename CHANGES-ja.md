@@ -71,3 +71,10 @@
 - `gm20b_falcon_exec`: 開始直後は UC_CTRL が開始前の「停止」ビットのままのことがある(実機で開始前から `0x10`)ので、長く動くプログラム(`mmio` モード)の完了を待たずに結果を読むおそれがあった。開始後に停止ビットが落ちるのを最大 100 µs 待ってから完了待ちに入る。20 バイトの ping は従来どおり(待ち時間が増えるだけ)。長く動くプログラムでの実機確認はまだ。
 - `README.md` のレイアウト表に `logs/` を追加。
 - 静的解析(`gcc -fanalyzer -Wconversion -Wshadow` など)と ASan/UBSan 付きテストで、他の指摘は出なかった。EDK II のタグ `edk2-stable202611` が実在することも確認。
+
+## GpuPing 0.9 の実機ログ(mmio / survey)の反映 (2026-12-19 追加)
+- 参照: `logs/20261219-erista-0.9/`(Erista、9 モード。`mmio` と `survey` は初めて取れたログ)。消えていた `logs/20261219-erista-0.8` への STATUS.md のリンクを 0.9 に直した。
+- `mmio` の読み取り先を 0.9 と同じにした(FECS 13 件、GPCCS 6 件。PTIMER、PMC_ENABLE、PGRAPH の `0x400100` / `0x400500` を追加)。Falcon が `0xBADFxxxx` を返した読みには `(error value: not reachable from this Falcon)` を付ける。
+- 新モード `survey`(読み取りのみ。ring の後、0.9 と同じブロック表を走査し、`PMC_ENABLE` を最後に戻す)を追加。UEFI / Linux / Windows / テンプレートの usage と範囲検査も更新。
+- `docs/STATUS.md`: `mmio` と `survey` で分かったこと(GR は Falcon から読み書きできる、GR の外は Falcon からは `0xBADF1100`、PFB/MC・CE・FBPA は読めない、PRAMIN は全部 `0xFFFFFFFF`)を追記し、次の候補を更新。
+- テスト: モード名、survey(電源と PMC_ENABLE が戻る)、範囲外のモード、mmio の件数(13 + 6)。偽ハードの GPCCS の CAPS を実機の値にした。実機で動かしたのは GpuPing 0.9 で、このリポジトリのコードは未実行。

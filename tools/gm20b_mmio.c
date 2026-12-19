@@ -59,6 +59,8 @@ gm20b_status gm20b_falcon_mmio(const gm20b_io *io, uint32_t base, const gm20b_mm
         LOG((cmd & GM20B_MMIO_WRITE) ? "mmio WRITE register" : "mmio read register", cmd & ~GM20B_MMIO_WRITE);
         if (cmd & GM20B_MMIO_WRITE) LOG("   value written", val);
         else LOG("   falcon got", got);
+        /* seen on the console: PTIMER, PMC and BOOT_0 read 0xBADF1100 from inside the Falcon although the host reads them fine */
+        if (!(cmd & GM20B_MMIO_WRITE) && (got >> 16) == 0xbadfu) LOG("   (error value: not reachable from this Falcon)", got);
         LOG("   MMIO_CTRL after", ctrl);
         /* the program counts an entry as finished even when its wait loop ran out: bit31 is then still set */
         if (ctrl & 0x80000000u) { LOG("   TIMED OUT (still pending)", cmd & ~GM20B_MMIO_WRITE); pending++; }

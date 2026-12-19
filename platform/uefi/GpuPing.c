@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 steck0714
  * Author: steck0714 (dumped the GM20B registers and recorded the logs on a real Erista console)
  * UEFI (EDK II) front end.
- *   GM20B.efi [dry|go|info|falcon|dump|fecs|ring|mmio]      (default: dry, which changes nothing)
+ *   GM20B.efi [dry|go|info|falcon|dump|fecs|ring|mmio|survey]      (default: dry, which changes nothing)
  * Log: \GM20B.txt on the volume the app was started from, flushed line by line.
  * Builds with tools/build-uefi.sh. Checked in QEMU only (it stops at WRONG_SOC); NOT RUN on a console. It mirrors
  * GpuPing.c (which did run on a console); the I2C logic is the shared tegra_i2c.c. */
@@ -70,7 +70,7 @@ EFI_STATUS EFIAPI GpuPingMain(EFI_HANDLE Image, EFI_SYSTEM_TABLE *St)
   if (EFI_ERROR(S)) return S;
   /* before the log is touched: a typo must not delete the log of the previous run (it may name the step that hung) */
   Mode = ModeFromOptions(Li);
-  if (Mode < 0) { Print(L"usage: GM20B.efi [dry|go|info|falcon|dump|fecs|ring|mmio]\n"); return EFI_INVALID_PARAMETER; }
+  if (Mode < 0) { Print(L"usage: GM20B.efi [dry|go|info|falcon|dump|fecs|ring|mmio|survey]\n"); return EFI_INVALID_PARAMETER; }
   if (!EFI_ERROR(gBS->HandleProtocol(Li->DeviceHandle, &gEfiSimpleFileSystemProtocolGuid, (VOID **)&Fs)) &&
       !EFI_ERROR(Fs->OpenVolume(Fs, &Root))) {
     if (!EFI_ERROR(Root->Open(Root, &mLog, L"\\GM20B.txt", EFI_FILE_MODE_READ | EFI_FILE_MODE_WRITE, 0))) mLog->Delete(mLog);

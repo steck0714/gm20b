@@ -16,6 +16,9 @@
 #define GM20B_PMC_ENABLE    0x000200u     /* [HW] 0xC0012020 after power-on */
 #define GM20B_PMC_ENABLE_GR  (1u << 12)   /* [HW] */
 #define GM20B_PMC_ENABLE_PMU (1u << 13)   /* [HW] */
+#define GM20B_PMC_ENABLE_PFIFO (1u << 8)  /* [HW] enabling it made part of PFIFO readable (GpuPing 0.9 survey) */
+#define GM20B_PTIMER_TIME_0 0x009400u     /* [HW] free running ns counter, low word; counts (survey) */
+#define GM20B_PTIMER_TIME_1 0x009410u     /* [HW] high word */
 #define GM20B_PTOP_INFO     0x022700u     /* [HW] 64 words describing the engines */
 #define GM20B_PTOP_WORDS    64u
 
