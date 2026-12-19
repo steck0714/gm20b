@@ -101,6 +101,11 @@ gm20b_status gm20b_falcon_exec(const gm20b_io *io, uint32_t base,
     if (F(FLCN_UC_CTRL) & FLCN_UC_VIA_CTRL_A) FW(FLCN_UC_CTRL_A, FLCN_UC_START);
     else FW(FLCN_UC_CTRL, FLCN_UC_START);
 
+    /* On the console UC_CTRL already read STOPPED before the first start, so right after the start request the bit can
+     * still be the old one. Give it a short, bounded time to clear before waiting for it to be set again (a program that
+     * finishes first, like the 20-byte ping, still leaves it set and just costs this delay). Not verified on hardware
+     * for programs that run long (the mmio mode); the verified ping path is unchanged apart from the delay. */
+    for (tries = 0; tries < 10 && (F(FLCN_UC_CTRL) & FLCN_UC_STOPPED); tries++) io->delay_us(io->ctx, 10);
     for (tries = 0; tries * 10u < timeout_us && !(F(FLCN_UC_CTRL) & FLCN_UC_STOPPED); tries++)
         io->delay_us(io->ctx, 10);
     LOG("falcon: UC_CTRL after", F(FLCN_UC_CTRL));

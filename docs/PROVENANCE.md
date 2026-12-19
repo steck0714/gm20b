@@ -3,7 +3,7 @@
 ## Origin
 
 This library is a restructuring of **GpuPing**, by steck0714: https://github.com/steck0714/W4T-Windows-Drivers
-(branch `winx-test`, directory `clean/gpuping`, GPL-2.0-only). The hardware results (one Erista console, 2026-12-13),
+(branch `winx-test`, directory `clean/gpuping`, GPL-2.0-only). The hardware results (Erista console; GpuPing 0.7 logs 2026-12-13, 0.8 logs 2026-12-19),
 the values and the steps all come from there. GpuPing's own provenance notes are `clean/PROVENANCE-ja.md` in that repository.
 The sequence in GpuPing was matched against `drivers/t210-icosa/drivers/TegraGpu/platform/t210_power.c` (branch `test`
 of the same repository).

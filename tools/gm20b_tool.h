@@ -28,7 +28,8 @@ int gm20b_mode_from_name(const char *name);
 const char *gm20b_mode_name(int mode);
 
 /* Runs one mode. Always puts the power state back before returning. *boot0 is 0 unless the GPU was powered.
- * The result is also logged as "RESULT: <status name>" with BOOT_0 as the value. */
+ * The result is also logged as "RESULT: <status name>" with BOOT_0 as the value
+ * (a successful dry run is logged as "RESULT: CHECKS_PASSED (dry run)", the return value is still GM20B_OK). */
 gm20b_status gm20b_tool_run(const gm20b_io *io, int mode, uint32_t *boot0);
 
 /* gm20b_mmio.c: run tools/falcon_mmio.asm on a Falcon and log, for each entry, what the Falcon got and what the host

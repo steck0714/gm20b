@@ -105,6 +105,7 @@ if (gm20b_power_on(&io, &saved, &boot0) == GM20B_OK && gm20b_boot0_is_gm20b(boot
 | `asm/` | Falcon test program source (`falcon_ping.asm`) |
 | `tests/` | host-side test with a fake Tegra210 / GM20B |
 | `docs/` | status, licensing, provenance, porting guide |
+| `logs/` | GpuPing 0.8 hardware logs of the seven modes up to `ring` (one Erista console, 2026-12-19) |
 
 ## Build and test (host, no hardware)
 

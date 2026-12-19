@@ -3,7 +3,7 @@
  * Author: steck0714 (dumped the GM20B registers and recorded the logs on a real Erista console)
  * GM20B (Tegra210 GPU) register map: only registers that have been touched on real hardware.
  * Tag meaning:
- *   [HW]   read or written on real hardware with a result, in the GpuPing 0.7/0.8 log (one Erista console, 2026-12-13)
+ *   [HW]   read or written on real hardware with a result, in the GpuPing 0.7 (2026-12-13) / 0.8 (2026-12-19) logs (Erista)
  *   [REF]  in the public nouveau / envytools documentation, but not verified on hardware in this repository
  */
 #ifndef GM20B_REGS_H

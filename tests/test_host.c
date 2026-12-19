@@ -21,6 +21,7 @@ typedef struct {
     uint32_t boot0, mmio_ctrl;
     int no_start;                   /* the Falcon ignores the start request */
     uint32_t last_ring_regs[4];
+    int ring_up;                    /* GPCCS answers only after the PRIV ring init (as on the console) */
 } fake;
 
 static const uint8_t ping[] = { 0x01,0x00,0x98,0x12,0x00,0x43,0x21,0x43,0xf1,0x33,0x34,0x57,0xbc,0x23,0x20,0xb5,0x12,0x01,0xf8,0x02 };
@@ -30,22 +31,23 @@ static int gpu_up(const fake *f)
     return (f->clk_x & T210_GPU_CLK_BITS) == T210_GPU_CLK_BITS && !(f->rst_x & T210_GPU_RST_BIT) && !(f->rg & 1u);
 }
 
-static int falcon_base_hit(uint32_t a, uint32_t *off, uint32_t *engine)
+static int falcon_base_hit(uint32_t a, uint32_t *off, uint32_t *engine, unsigned *which)
 {
     static const struct { uint32_t base, eng; } t[] = {
         { GM20B_FALCON_PMU, GM20B_PMC_ENABLE_PMU }, { GM20B_FALCON_FECS, GM20B_PMC_ENABLE_GR },
+        { GM20B_FALCON_GPCCS, GM20B_PMC_ENABLE_GR },
     };
     unsigned i;
-    for (i = 0; i < 2; i++)
+    for (i = 0; i < 3; i++)
         if (a >= GM20B_BAR0 + t[i].base && a < GM20B_BAR0 + t[i].base + 0x1000) {
-            *off = a - GM20B_BAR0 - t[i].base; *engine = t[i].eng; return 1;
+            *off = a - GM20B_BAR0 - t[i].base; *engine = t[i].eng; *which = i; return 1;
         }
     return 0;
 }
 
 static uint32_t rd(void *c, uint32_t a)
 {
-    fake *f = c; uint32_t off, eng;
+    fake *f = c; uint32_t off, eng; unsigned which;
     switch (a) {
     case T210_HIDREV: return 0x2111;
     case T210_CLK_ENB_H: return 1u << 15;
@@ -56,11 +58,11 @@ static uint32_t rd(void *c, uint32_t a)
     case GM20B_BAR0 + GM20B_BOOT_0: return gpu_up(f) ? f->boot0 : 0xffffffffu;
     case GM20B_BAR0 + GM20B_PMC_ENABLE: return f->pmc;
     }
-    if (falcon_base_hit(a, &off, &eng)) {
-        if (!(f->pmc & eng)) return 0xbadf3000u;
+    if (falcon_base_hit(a, &off, &eng, &which)) {
+        if (!(f->pmc & eng) || (which == 2 && !f->ring_up)) return 0xbadf3000u;
         switch (off) {
         case FLCN_DMACTL: return 0;
-        case FLCN_CAPS: return eng == GM20B_PMC_ENABLE_PMU ? 0x400CC060u : 0x20202060u;
+        case FLCN_CAPS: return which == 0 ? 0x400CC060u : which == 1 ? 0x20202060u : 0x20101838u;
         case FLCN_CAPS2: return 5;
         case FLCN_UC_CTRL: return f->uc_ctrl;
         case FLCN_DMEMD: return f->dmem[f->dmem_ptr++];
@@ -71,7 +73,7 @@ static uint32_t rd(void *c, uint32_t a)
 
 static void wr(void *c, uint32_t a, uint32_t v)
 {
-    fake *f = c; uint32_t off, eng; unsigned i;
+    fake *f = c; uint32_t off, eng; unsigned i, which;
     f->writes++;
     switch (a) {
     case T210_CLK_ENB_X_SET: f->clk_x |= v; return;
@@ -82,11 +84,11 @@ static void wr(void *c, uint32_t a, uint32_t v)
     case T210_PLLP_OUT5: f->pllp = v; return;
     case GM20B_BAR0 + GM20B_PMC_ENABLE: f->pmc = v; return;
     case GM20B_BAR0 + GM20B_PRIV_12004C: f->last_ring_regs[0] = v; return;
-    case GM20B_BAR0 + GM20B_PRIV_122204: f->last_ring_regs[1] = v; return;
+    case GM20B_BAR0 + GM20B_PRIV_122204: f->last_ring_regs[1] = v; f->ring_up = 1; return;
     case GM20B_BAR0 + GM20B_PRIV_122354: f->last_ring_regs[2] = v; return;
     case GM20B_BAR0 + GM20B_PRIV_124320: f->last_ring_regs[3] = v; return;
     }
-    if (falcon_base_hit(a, &off, &eng) && (f->pmc & eng)) {
+    if (falcon_base_hit(a, &off, &eng, &which) && (f->pmc & eng) && (which != 2 || f->ring_up)) {
         switch (off) {
         case FLCN_IMEMC: f->imem_ptr = 0; return;
         case FLCN_IMEMD: f->imem[f->imem_ptr++] = v; return;
@@ -145,7 +147,7 @@ static void init(fake *f)
     f->boot0 = 0x12B000A1u;
 }
 
-/* ---- values recorded on the Erista console: GpuPing 0.7 logs, 2026-12-13 (see docs/STATUS.md) ---- */
+/* ---- values recorded on the Erista console: GpuPing 0.7 logs (2026-12-13) and 0.8 logs (2026-12-19), see docs/STATUS.md, logs/20261219-erista-0.8 ---- */
 static void init_erista(fake *f)
 {
     init(f);
@@ -287,7 +289,7 @@ int main(void)
         CHECK(gm20b_falcon_mmio(&io, GM20B_FALCON_FECS, &op, 1) == GM20B_ERR_FALCON_NO_RUN);
     }
 
-    /* power on / off from the recorded state: same values at every step as 2-go.txt, and the same state afterwards */
+    /* power on / off from the recorded state: same values at every step as logs/20261219-erista-0.8/2-go.txt, and the same state afterwards */
     {
         gm20b_io lio = io;
         lio.log = record;
@@ -331,6 +333,47 @@ int main(void)
         CHECK(saw("first error value", 0xBAD00200u));
         CHECK(saw("error reads in block", 15));
         CHECK(!saw("reg 5700000c", 0xBAD00200u));
+    }
+
+    /* ring / fecs modes against logs/20261219-erista-0.8 (6-fecs.txt, 7-ring.txt): without the ring GPCCS does not answer and the
+     * run ends FALCON_DID_NOT_RUN; with the ring both FECS and GPCCS run. PMC_ENABLE is back at 0xC0012020 either way. */
+    {
+        gm20b_io lio = io;
+        lio.log = record;
+        init_erista(&f); orig = f; nseen = 0;
+        CHECK(gm20b_tool_run(&lio, GM20B_MODE_FECS, &boot0) == GM20B_ERR_FALCON_NO_RUN);
+        CHECK(same_power(&f, &orig) && f.pmc == 0xC0012020u);
+        init_erista(&f); orig = f; nseen = 0;
+        CHECK(gm20b_tool_run(&lio, GM20B_MODE_RING, &boot0) == GM20B_OK);
+        CHECK(same_power(&f, &orig) && f.pmc == 0xC0012020u);
+        CHECK(f.last_ring_regs[0] == 4 && f.last_ring_regs[1] == 2 && f.last_ring_regs[2] == 0x800 && f.last_ring_regs[3] == 0x800);
+        CHECK(saw("ring: status 0x120058", 0));
+    }
+
+    /* 5-dump.txt: with falcon != 0 the reads at +0x64 and +0x180..+0x1ff are skipped, so a block that reads only errors
+     * reports 256 - 33 = 223 (0xDF, the FECS and GPCCS count in the log) and 1024 - 33 = 991 for the 0x1000 PMU block */
+    {
+        gm20b_io dio = io;
+        dio.read32 = rd_bad00200; dio.log = record;
+        nseen = 0;
+        gm20b_dump_block(&dio, "dump FECS falcon", GM20B_FALCON_FECS, 0x400, 1);
+        CHECK(saw("error reads in block", 0xDF));
+        nseen = 0;
+        gm20b_dump_block(&dio, "dump PMC", 0, 0x400, 1);          /* PMC is dumped with the same skips, see dump_all() */
+        CHECK(saw("error reads in block", 222));                 /* 223 minus BOOT_0 at +0, which the fake answers */
+    }
+
+    /* 1-dry.txt: a dry run ends with "CHECKS_PASSED (dry run)" and BOOT_0 = 0, and changes nothing */
+    {
+        gm20b_io lio = io;
+        lio.log = record;
+        init_erista(&f); orig = f; nseen = 0;
+        CHECK(gm20b_tool_run(&lio, GM20B_MODE_DRY, &boot0) == GM20B_OK);
+        CHECK(boot0 == 0 && same_power(&f, &orig) && f.writes == 0);
+        CHECK(saw("RESULT: CHECKS_PASSED (dry run)", 0));
+        init_erista(&f); nseen = 0;
+        CHECK(gm20b_tool_run(&lio, GM20B_MODE_GO, &boot0) == GM20B_OK);
+        CHECK(saw("RESULT: OK", 0x12B000A1u));
     }
 
     printf(fails ? "%d FAILED\n" : "all tests passed\n", fails);

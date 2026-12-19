@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-only
  * SPDX-FileCopyrightText: 2026 steck0714
  * Author: steck0714 (dumped the GM20B registers and recorded the logs on a real Erista console)
- * See gm20b_tool.h. Flow and results follow GpuPing 0.8 (Erista, 2026-12-13): see docs/STATUS.md. */
+ * See gm20b_tool.h. Flow and results follow GpuPing 0.8 (Erista): see docs/STATUS.md. */
 #include "gm20b_tool.h"
 #include "gm20b_power.h"
 
@@ -115,7 +115,8 @@ gm20b_status gm20b_tool_run(const gm20b_io *io, int mode, uint32_t *boot0)
 done:
     if (io->log) {
         static const char head[] = "RESULT: ";
-        const char *n = gm20b_status_name(st);
+        /* a dry run changes nothing, so "OK" would read as if something had been done: same wording as the GpuPing 0.8 log */
+        const char *n = (mode == GM20B_MODE_DRY && st == GM20B_OK) ? "CHECKS_PASSED (dry run)" : gm20b_status_name(st);
         char line[64];
         unsigned k = 0;
 
