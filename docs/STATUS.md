@@ -55,6 +55,19 @@ Also visible in those logs, and easy to trip over:
   PFIFO enabled: some registers read (`0x2004`, `0x2250`, ...), most still `0xBAD00200`. PRAMIN: all `0xFFFFFFFF`.
 - 0.9 also read `0xBAD0DA00` and `0xBAD00200` as error values; both are handled by `gm20b_dump_block`.
 
+## 0.9.1 / 0.9.2 (2026-12-20, `logs/20261220-erista-0.9.2/`, `logs/20261220-erista-0.9.1-soc-froze/`)
+
+Same console. Everything GpuPing ran is in the `W4T-Windows-Drivers` repository; this library only follows it. Not run from this library on a console.
+- `mmio` with the extra entries (FECS 16, GPCCS 9, all finished): `0x400080`, `0x400088`, `0x504038` (FECS) and `0x500380`, `0x504038`, `0x400080` (GPCCS) read the same through the Falcon as on the host.
+- `survey` with the extra blocks, no hang: PBDMA is readable once PFIFO is enabled (values look random, reproducibility not checked), the PFB MMU part
+  (`0x100c00`) is readable although `0x100000`-`0x1003ff` are all errors, GPC0 TPC1 reads the same as TPC0, PGRAPH continues readable.
+  PTIMER delta: 633,920 per 1 ms, 6,153,376 per 10 ms, 61,432,032 per 100 ms. About 614 MHz (19.2 MHz x 32 = 614.4 MHz fits; a guess), **not 1 ns per tick**.
+- New mode `soc` (read only, the GPU is not powered): PMC power gates `0x3FFEC14D` (display, SOR, VIC, NVDEC, NVJPG, VENC on; 3D off). Display controller A (512 bytes) and DSI (256 bytes) read fine
+  with one register logged before each read; both need power + clock + reset released. **Host1x froze the console in 0.9.1** when scanned from its base (somewhere in `+0x8`..`+0xff`):
+  the power / clock / reset check passing does not make a unit safe to scan. 0.9.2 logs its state only and finished.
+- 0.9.3 additions (display B, DSI-B, VIC, NVDEC, NVJPG, SOR0/1, nine single Host1x sync registers, more survey blocks) are in this library but **have not run on any console**.
+  Partition numbers are unchecked; the CAR bits match Linux's reset numbers. The last `soc: reading` line names a hang.
+
 ## Not confirmed
 
 - Whether 3D works. The only code that ran is a 20-byte program that adds and halts.
@@ -79,8 +92,9 @@ Also visible in those logs, and easy to trip over:
 | `dump` | OK (FECS / GPCCS read `0xBADFxxxx` because those engines stay disabled there; 0.8 log) |
 | `fecs` | FALCON_DID_NOT_RUN (FECS ran, GPCCS unreachable without the ring: expected) |
 | `ring` | OK (both FECS and GPCCS ran) |
-| `mmio` | OK (0.9 log: 13 + 6 entries, see above) |
-| `survey` | OK (0.9 log: read only, nothing hung) |
+| `mmio` | OK (0.9.2 log: 16 + 9 entries, see above) |
+| `survey` | OK (0.9.2 log: read only, nothing hung) |
+| `soc` | OK in GpuPing 0.9.2 (read only). The 0.9.3 units and the Host1x single reads have not run |
 
 ## Next steps (candidates)
 

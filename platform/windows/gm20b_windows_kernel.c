@@ -11,12 +11,24 @@
 #include "tegra_i2c.h"
 
 /* Every window is mapped before anything is written: no mapping (and no mapping failure) while the GPU is powered. */
-static const struct { ULONG base, len; } win[] = {
-    { 0x57000000u, 0x01000000u },   /* GPU BAR0 */
-    { 0x60006000u, 0x1000u },       /* clock and reset */
-    { 0x70000000u, 0x1000u },       /* HIDREV */
-    { 0x7000d000u, 0x1000u },       /* I2C5 */
-    { 0x7000e000u, 0x1000u },       /* PMC */
+static const struct { ULONG base, len; int optional; } win[] = {
+    { 0x57000000u, 0x01000000u, 0 },   /* GPU BAR0 */
+    { 0x60006000u, 0x1000u, 0 },       /* clock and reset */
+    { 0x70000000u, 0x1000u, 0 },       /* HIDREV */
+    { 0x7000d000u, 0x1000u, 0 },       /* I2C5 */
+    { 0x7000e000u, 0x1000u, 0 },       /* PMC */
+    /* soc mode (and the MC flush lines of survey). Optional: a window that cannot be mapped reads 0xffffffff. */
+    { 0x70019000u, 0x1000u, 1 },       /* memory controller */
+    { 0x50000000u, 0x4000u, 1 },       /* Host1x */
+    { 0x54200000u, 0x1000u, 1 },       /* display controller A */
+    { 0x54240000u, 0x1000u, 1 },       /* display controller B */
+    { 0x54300000u, 0x1000u, 1 },       /* DSI */
+    { 0x54340000u, 0x1000u, 1 },       /* VIC */
+    { 0x54380000u, 0x1000u, 1 },       /* NVJPG */
+    { 0x54400000u, 0x1000u, 1 },       /* DSI-B */
+    { 0x54480000u, 0x1000u, 1 },       /* NVDEC */
+    { 0x54540000u, 0x1000u, 1 },       /* SOR0 */
+    { 0x54580000u, 0x1000u, 1 },       /* SOR1 */
 };
 #define NWIN (sizeof win / sizeof win[0])
 
@@ -32,7 +44,7 @@ static volatile ULONG *reg_ptr(port *p, ULONG addr)
 {
     ULONG i;
     for (i = 0; i < NWIN; i++)
-        if (addr - win[i].base < win[i].len) return p->map[i] + ((addr - win[i].base) >> 2);
+        if (p->map[i] && addr - win[i].base < win[i].len) return p->map[i] + ((addr - win[i].base) >> 2);
     return NULL;
 }
 
@@ -49,7 +61,7 @@ static NTSTATUS map_all(port *p)
     for (i = 0; i < NWIN; i++) {
         pa.QuadPart = win[i].base;
         p->map[i] = (volatile ULONG *)MmMapIoSpaceEx(pa, win[i].len, PAGE_READWRITE | PAGE_NOCACHE);
-        if (!p->map[i]) { unmap_all(p); return STATUS_INSUFFICIENT_RESOURCES; }
+        if (!p->map[i] && !win[i].optional) { unmap_all(p); return STATUS_INSUFFICIENT_RESOURCES; }
     }
     return STATUS_SUCCESS;
 }
@@ -105,7 +117,7 @@ NTSTATUS gm20b_win_run(int mode, PCWSTR log_path, gm20b_status *status_out, uint
     NTSTATUS ns;
 
     /* before the log file is truncated: a bad mode must not destroy the log of the previous run */
-    if (mode < GM20B_MODE_DRY || mode > GM20B_MODE_SURVEY) return STATUS_INVALID_PARAMETER;
+    if (mode < GM20B_MODE_DRY || mode > GM20B_MODE_SOC) return STATUS_INVALID_PARAMETER;
 
     RtlZeroMemory(&p, sizeof p);
     KeInitializeSpinLock(&p.bus);

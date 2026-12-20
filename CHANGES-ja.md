@@ -78,3 +78,11 @@
 - 新モード `survey`(読み取りのみ。ring の後、0.9 と同じブロック表を走査し、`PMC_ENABLE` を最後に戻す)を追加。UEFI / Linux / Windows / テンプレートの usage と範囲検査も更新。
 - `docs/STATUS.md`: `mmio` と `survey` で分かったこと(GR は Falcon から読み書きできる、GR の外は Falcon からは `0xBADF1100`、PFB/MC・CE・FBPA は読めない、PRAMIN は全部 `0xFFFFFFFF`)を追記し、次の候補を更新。
 - テスト: モード名、survey(電源と PMC_ENABLE が戻る)、範囲外のモード、mmio の件数(13 + 6)。偽ハードの GPCCS の CAPS を実機の値にした。実機で動かしたのは GpuPing 0.9 で、このリポジトリのコードは未実行。
+
+## GpuPing 0.9.2 / 0.9.3 の反映 (2026-12-20 追加)
+- 参照: W4T-Windows-Drivers `clean/gpuping/` の 0.9.1〜0.9.3。実機ログは `logs/20261220-erista-0.9.2/`(9 本、`soc` は完走)と `logs/20261220-erista-0.9.1-soc-froze/`(Host1x を先頭から読んで固まったログ)。
+- `mmio`: 項目を FECS 16 / GPCCS 9 に(0.9.2 で実機完走、Falcon 経由とホストで一致)。`survey`: PBDMA(PFIFO 有効)、PFB MMU、TPC1、PGRAPH の続き等のブロックと 10 ms / 100 ms の PTIMER を追加。
+- 新モード `soc`(読み取りのみ、GPU は起動しない)。電源・クロック・リセットが揃ったユニットだけ、1 レジスタずつ読む前にログ。Host1x は状態のみ+同期レジスタ 9 か所の単独読み。
+  実機で動いたのは表示 A / DSI と Host1x 状態のみ。表示 B / DSI-B / VIC / NVDEC / NVJPG / SOR と Host1x 単独読みは **未実行**。
+- Linux / Windows の移植: `soc` 用の MMIO 窓を追加(任意扱い。マップできなければ 0xffffffff 読みで他モードは影響なし)。MC 窓が付いたので、`survey` の MC flush 行も初めて実値になる(以前は窓外で 0xffffffff)。
+- テスト: soc の電源・クロック・リセット判定(止まっているユニットを読まない)を偽ハードで確認。判定を壊すと失敗することも確認。ホストテスト、ASan/UBSan、arm64 クロス、UEFI ビルドは通過。実機は未実行。

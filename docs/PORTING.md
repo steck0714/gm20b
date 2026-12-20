@@ -22,7 +22,7 @@ Everything here is for the **Erista** (Tegra X1 / T210) Switch. A port to anothe
 2. Run `make template` to check that the template builds on a host (it touches no hardware).
 3. **Always start with `dry`.** It changes nothing. If it stops with `WRONG_SOC`, `GPU_NOT_IDLE` or `PMIC_MISMATCH`,
    that is an environment problem, not a porting bug (another driver owns the GPU or I2C5, or the board is not an Erista).
-4. Then go one step at a time: `go` → `info` → `falcon` → `dump` → `fecs` → `ring` → `mmio` → `survey`. Each mode includes the one
+4. Then go one step at a time: `go` → `info` → `falcon` → `dump` → `fecs` → `ring` → `mmio` → `survey`. `soc` is separate (reads only, GPU not powered); map the SoC windows listed in the Linux / Windows ports first, and treat an unmappable window as 0xffffffff reads. Each mode includes the one
    before, so where it stops is where the problem is.
 5. Always keep the log. If there is no `RESULT:` line, the line before it is the step that hung.
 

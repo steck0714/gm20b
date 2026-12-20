@@ -77,7 +77,7 @@ int main(int argc, char **argv)   /* TODO(port): on OSes without main(), call gm
     gm20b_status st;
     int mode = argc > 1 ? gm20b_mode_from_name(argv[1]) : GM20B_MODE_DRY;   /* default: dry, changes nothing */
 
-    if (mode < 0) { fprintf(stderr, "usage: %s [dry|go|info|falcon|dump|fecs|ring|mmio|survey]\n", argv[0]); return 1; }
+    if (mode < 0) { fprintf(stderr, "usage: %s [dry|go|info|falcon|dump|fecs|ring|mmio|survey|soc]\n", argv[0]); return 1; }
     memset(&p, 0, sizeof p);
     if (port_open(&p)) return 2;
 

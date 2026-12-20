@@ -75,6 +75,7 @@ Each mode includes the one before it, so a refusal or a hang shows exactly how f
 | `ring` | `info` + ring init, then as `fecs`: both answer |
 | `mmio` | `info` + ring init, then FECS / GPCCS reach GPU registers through the Falcon MMIO window |
 | `survey` | `info` + ring init, then a read-only scan of the GPU register blocks; `PMC_ENABLE` is put back |
+| `soc` | read only: PMC power gates, CAR clocks / resets, memory controller, display A/B, DSI, VIC, NVDEC, NVJPG, SOR, a few Host1x registers. **The GPU is not powered.** Only the display A / DSI part has run on a console |
 
 The log is written **before** each risky step, so if the console hangs, the last line names the step.
 

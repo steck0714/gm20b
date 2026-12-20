@@ -21,6 +21,8 @@ typedef struct {
     uint32_t boot0, mmio_ctrl;
     int no_start;                   /* the Falcon ignores the start request */
     uint32_t last_ring_regs[4];
+    uint32_t pg, en_l, rst_l;       /* soc: PMC power gates, CAR L clock enable / reset */
+    int forbidden;                  /* reads of a gated SoC unit: would hang a real console */
     int ring_up;                    /* GPCCS answers only after the PRIV ring init (as on the console) */
 } fake;
 
@@ -57,7 +59,15 @@ static uint32_t rd(void *c, uint32_t a)
     case T210_PLLP_OUT5: return f->pllp;
     case GM20B_BAR0 + GM20B_BOOT_0: return gpu_up(f) ? f->boot0 : 0xffffffffu;
     case GM20B_BAR0 + GM20B_PMC_ENABLE: return f->pmc;
+    case 0x7000e438u: return f->pg;
+    case 0x60006004u: return f->rst_l;
+    case 0x60006010u: return f->en_l;
+    case 0x60006008u: case 0x6000600cu: case 0x60006018u: case 0x60006358u: case 0x6000635cu:
+    case 0x60006360u: case 0x60006364u: case 0x60006298u: case 0x600062a4u: return 0;
     }
+    if (a >= 0x54200000u && a < 0x54200200u && (!((f->pg >> 18) & 1) || !((f->en_l >> 27) & 1) || ((f->rst_l >> 27) & 1))) f->forbidden++;
+    if (a >= 0x50000000u && a < 0x50004000u && (!((f->en_l >> 28) & 1) || ((f->rst_l >> 28) & 1))) f->forbidden++;
+    if (a >= 0x54240000u && a < 0x54600000u && a != 0x54300000u) f->forbidden += (a < 0x54300000u || a >= 0x54340000u);   /* DC-B..SOR1 are gated in the model */
     if (falcon_base_hit(a, &off, &eng, &which)) {
         if (!(f->pmc & eng) || (which == 2 && !f->ring_up)) return 0xbadf3000u;
         switch (off) {
@@ -377,7 +387,7 @@ int main(void)
     }
 
     /* 8-mmio.txt / 9-survey.txt (GpuPing 0.9): modes by name, survey read-only and PMC_ENABLE handed back, mmio runs
-     * the 13 + 6 entries of the 0.9 lists */
+     * the 16 + 9 entries of the 0.9.2 lists */
     {
         gm20b_io lio = io;
         lio.log = record;
@@ -389,10 +399,34 @@ int main(void)
         CHECK(saw("survey: PMC_ENABLE restored", 0xC0012020u));
         CHECK(saw("scan FBPA", 0x579A0000u) && saw("scan GPC0 TPC0", 0x57504000u) && saw("RESULT: OK", 0x12B000A1u));
         init_erista(&f); orig = f; nseen = 0;
-        CHECK(gm20b_tool_run(&lio, (int)GM20B_MODE_SURVEY + 1, &boot0) == GM20B_ERR_BAD_ARG && f.writes == 0);
+        CHECK(gm20b_tool_run(&lio, (int)GM20B_MODE_SOC + 1, &boot0) == GM20B_ERR_BAD_ARG && f.writes == 0);
         init_erista(&f); orig = f; nseen = 0;
         CHECK(gm20b_tool_run(&lio, GM20B_MODE_MMIO, &boot0) == GM20B_OK);
-        CHECK(same_power(&f, &orig) && saw("mmio: entries finished", 13) && saw("mmio: entries finished", 6));
+        CHECK(same_power(&f, &orig) && saw("mmio: entries finished", 16) && saw("mmio: entries finished", 9));
+    }
+
+    /* soc (GpuPing 0.9.2/0.9.3, 9-soc.txt): modes by name, reads only, the GPU is never powered, gated units are never read */
+    {
+        gm20b_io lio = io;
+        lio.log = record;
+        CHECK(gm20b_mode_from_name("soc") == GM20B_MODE_SOC && !strcmp(gm20b_mode_name(GM20B_MODE_SOC), "soc"));
+        init_erista(&f); orig = f; nseen = 0; f.pg = 0x3FFEC14Du; f.en_l = 0x18000000u;    /* DIS on, clocks of display A and Host1x on */
+        CHECK(gm20b_tool_run(&lio, GM20B_MODE_SOC, &boot0) == GM20B_OK);
+        CHECK(f.writes == 0 && !f.forbidden && boot0 == 0 && same_power(&f, &orig));
+        CHECK(saw("soc: PMC PWRGATE_STATUS (bit n = partition n on)", 0x3FFEC14Du) && saw("soc: done", 0) && saw("RESULT: OK", 0));
+        CHECK(saw("soc: reading", 0x542001fcu) && saw("soc: state only, not read", 0x50000000u) && saw("soc: reading", 0x5000308cu));
+        init_erista(&f); nseen = 0; f.pg = 0; f.en_l = 0x18000000u;                          /* display partition off: skipped, not read */
+        CHECK(gm20b_tool_run(&lio, GM20B_MODE_SOC, &boot0) == GM20B_OK && !f.forbidden && f.writes == 0);
+        CHECK(saw("soc: skipped (not powered, not clocked or in reset)", 0x54200000u));
+        init_erista(&f); nseen = 0; f.pg = 0x3FFEC14Du; f.en_l = 0x18000000u; f.rst_l = 0x18000000u;   /* held in reset */
+        CHECK(gm20b_tool_run(&lio, GM20B_MODE_SOC, &boot0) == GM20B_OK && !f.forbidden);
+        CHECK(saw("soc: skipped (not clocked or in reset)", 0x50002100u));
+        init_erista(&f); nseen = 0; f.pg = 0x3FFEC14Du; f.en_l = 0x18000000u;
+        CHECK(gm20b_tool_run(&lio, (int)GM20B_MODE_SOC + 1, &boot0) == GM20B_ERR_BAD_ARG && f.writes == 0);
+        init_erista(&f); nseen = 0;
+        CHECK(gm20b_tool_run(&lio, GM20B_MODE_SURVEY, &boot0) == GM20B_OK);
+        CHECK(saw("survey: PTIMER TIME_0 delta over 10 ms", 0));
+        CHECK(saw("scan PFB MMU", 0x57100c00u) && saw("scan GPC0 TPC1", 0x57504800u) && saw("scan PBDMA (PFIFO enabled)", 0x57040000u));
     }
 
     printf(fails ? "%d FAILED\n" : "all tests passed\n", fails);
