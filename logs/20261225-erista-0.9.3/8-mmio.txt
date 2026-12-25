@@ -1,0 +1,255 @@
+GpuPing 0.9.3 (mmio)
+HIDREV : 0x00022117
+rail ID1 : 0x00000012
+rail VOUT : 0x0000003F
+rail VOUT_DVS : 0x000000BF
+rail CONTROL1 : 0x00000002
+rail CONTROL2 : 0x0000009D
+GPIO6 : 0x00000002
+AME_GPIO : 0x0000001C
+saved CLK_ENB_X : 0x23020780
+saved PLLP_OUT5 : 0x00030000
+step 1: rail CONTROL1/2 : 0x0000B0C1
+step 2: both voltage slots, enable bit : 0x000000BF
+step 3: GPIO6 high : 0x00000009
+step 4: PLLP_OUT5 204 MHz : 0x02070000
+step 5: GPU clocks on : 0x21000000
+step 6: hold reset, remove clamp : 0x00000000
+step 7: release reset with the gate clock stopped : 0x01000000
+step 8: read BOOT_0 (a hang here means the GPU did not answer) : 0x57000000
+BOOT_0 : 0x12B000A1
+inventory: reading GPU registers : 0x57000000
+PMC_ENABLE : 0xC0012020
+PTOP index : 0x00000000
+PTOP value : 0x8006183E
+PTOP index : 0x00000001
+PTOP value : 0x80000003
+PTOP index : 0x00000002
+PTOP value : 0x00400005
+PTOP index : 0x00000009
+PTOP value : 0x8403AA3E
+PTOP index : 0x0000000A
+PTOP value : 0x8000000F
+PTOP index : 0x0000000B
+PTOP value : 0x001060DD
+ring: write 0x137250 : 0x81100000
+ring: write 0x000200 : 0xC0012000
+ring: write 0x000200 : 0xC0012020
+ring: write 0x12004c : 0x00000004
+ring: write 0x122204 : 0x00000002
+ring: write 0x122354 : 0x00000800
+ring: write 0x128328 : 0x00000800
+ring: write 0x124320 : 0x00000800
+ring: status 0x120058 : 0x00000000
+mmio: falcon : 0x57409000
+mmio: host reading : 0x57000000
+mmio: host read before : 0x12B000A1
+mmio: host reading : 0x57409604
+mmio: host read before : 0x02010001
+mmio: host reading : 0x57409800
+mmio: host read before : 0x00000000
+mmio: host reading : 0x57409800
+mmio: host read before : 0x00000000
+mmio: host reading : 0x57400700
+mmio: host read before : 0x00400000
+mmio: host reading : 0x57502608
+mmio: host read before : 0x00040002
+mmio: host reading : 0x57502800
+mmio: host read before : 0x00000000
+mmio: host reading : 0x57502800
+mmio: host read before : 0x00000000
+mmio: host reading : 0x57009400
+mmio: host read before : 0x745FB9E0
+mmio: host reading : 0x57009410
+mmio: host read before : 0x00000004
+mmio: host reading : 0x57000200
+mmio: host read before : 0xC0013020
+mmio: host reading : 0x57400100
+mmio: host read before : 0x00000000
+mmio: host reading : 0x57400500
+mmio: host read before : 0x00000000
+mmio: host reading : 0x57400080
+mmio: host read before : 0x001801E2
+mmio: host reading : 0x57400088
+mmio: host read before : 0xFF06BFE7
+mmio: host reading : 0x57504038
+mmio: host read before : 0x000000FF
+mmio: host reading : 0x57405000
+mmio: host read before : 0xBADF5040
+mmio: host reading : 0x57410000
+mmio: host read before : 0x32882A3C
+mmio: host reading : 0x57501000
+mmio: host read before : 0x00000780
+mmio: host reading : 0x57503000
+mmio: host read before : 0x00000000
+mmio: start : 0x00000014
+mmio: UC_CTRL after : 0x00000010
+mmio: entries finished : 0x00000014
+mmio: CAPS read by the program : 0x20202060
+mmio: CAPS read by the host : 0x20202060
+mmio read register : 0x00000000
+   falcon got : 0xBADF1100
+   MMIO_CTRL after : 0x08000000
+   host now reads : 0x12B000A1
+mmio read register : 0x00409604
+   falcon got : 0x02010001
+   MMIO_CTRL after : 0x08409604
+   host now reads : 0x02010001
+mmio WRITE register : 0x00409800
+   value written : 0x57344321
+   MMIO_CTRL after : 0x50409800
+   host now reads : 0x57344321
+mmio read register : 0x00409800
+   falcon got : 0x57344321
+   MMIO_CTRL after : 0x08409800
+   host now reads : 0x57344321
+mmio read register : 0x00400700
+   falcon got : 0x00400081
+   MMIO_CTRL after : 0x08400700
+   host now reads : 0x00400000
+mmio read register : 0x00502608
+   falcon got : 0x00040002
+   MMIO_CTRL after : 0x08502608
+   host now reads : 0x00040002
+mmio WRITE register : 0x00502800
+   value written : 0x13572468
+   MMIO_CTRL after : 0x50502800
+   host now reads : 0x13572468
+mmio read register : 0x00502800
+   falcon got : 0x13572468
+   MMIO_CTRL after : 0x08502800
+   host now reads : 0x13572468
+mmio read register : 0x00009400
+   falcon got : 0xBADF1100
+   MMIO_CTRL after : 0x08009400
+   host now reads : 0xB58DC3A0
+mmio read register : 0x00009410
+   falcon got : 0xBADF1100
+   MMIO_CTRL after : 0x08009410
+   host now reads : 0x00000004
+mmio read register : 0x00000200
+   falcon got : 0xBADF1100
+   MMIO_CTRL after : 0x08000200
+   host now reads : 0xC0013020
+mmio read register : 0x00400100
+   falcon got : 0x00000000
+   MMIO_CTRL after : 0x08400100
+   host now reads : 0x00000000
+mmio read register : 0x00400500
+   falcon got : 0x00000000
+   MMIO_CTRL after : 0x08400500
+   host now reads : 0x00000000
+mmio read register : 0x00400080
+   falcon got : 0x001801E2
+   MMIO_CTRL after : 0x08400080
+   host now reads : 0x001801E2
+mmio read register : 0x00400088
+   falcon got : 0xFF06BFE7
+   MMIO_CTRL after : 0x08400088
+   host now reads : 0xFF06BFE7
+mmio read register : 0x00504038
+   falcon got : 0x000000FF
+   MMIO_CTRL after : 0x08504038
+   host now reads : 0x000000FF
+mmio read register : 0x00405000
+   falcon got : 0xBADF5040
+   MMIO_CTRL after : 0x08405000
+   host now reads : 0xBADF5040
+mmio read register : 0x00410000
+   falcon got : 0x32882A3C
+   MMIO_CTRL after : 0x08410000
+   host now reads : 0x32882A3C
+mmio read register : 0x00501000
+   falcon got : 0x00000780
+   MMIO_CTRL after : 0x08501000
+   host now reads : 0x00000780
+mmio read register : 0x00503000
+   falcon got : 0x00000000
+   MMIO_CTRL after : 0x08503000
+   host now reads : 0x00000000
+mmio: falcon : 0x5741A000
+mmio: host reading : 0x57000000
+mmio: host read before : 0x12B000A1
+mmio: host reading : 0x5741A800
+mmio: host read before : 0x00000000
+mmio: host reading : 0x5741A800
+mmio: host read before : 0x00000000
+mmio: host reading : 0x57502800
+mmio: host read before : 0x00000000
+mmio: host reading : 0x57502608
+mmio: host read before : 0x00040002
+mmio: host reading : 0x57009400
+mmio: host read before : 0xF06F1D20
+mmio: host reading : 0x57500380
+mmio: host read before : 0x00000056
+mmio: host reading : 0x57504038
+mmio: host read before : 0x000000FF
+mmio: host reading : 0x57400080
+mmio: host read before : 0x001801E2
+mmio: host reading : 0x57405000
+mmio: host read before : 0xBADF5040
+mmio: host reading : 0x57410000
+mmio: host read before : 0x32882A3C
+mmio: host reading : 0x57501000
+mmio: host read before : 0x00000780
+mmio: host reading : 0x57503000
+mmio: host read before : 0x00000000
+mmio: start : 0x0000000D
+mmio: UC_CTRL after : 0x00000010
+mmio: entries finished : 0x0000000D
+mmio: CAPS read by the program : 0x20101838
+mmio: CAPS read by the host : 0x20101838
+mmio read register : 0x00000000
+   falcon got : 0xBADF1100
+   MMIO_CTRL after : 0x08000000
+   host now reads : 0x12B000A1
+mmio WRITE register : 0x0041A800
+   value written : 0x24681357
+   MMIO_CTRL after : 0x5041A800
+   host now reads : 0x24681357
+mmio read register : 0x0041A800
+   falcon got : 0x24681357
+   MMIO_CTRL after : 0x0841A800
+   host now reads : 0x24681357
+mmio read register : 0x00502800
+   falcon got : 0x24681357
+   MMIO_CTRL after : 0x08502800
+   host now reads : 0x24681357
+mmio read register : 0x00502608
+   falcon got : 0x00040002
+   MMIO_CTRL after : 0x08502608
+   host now reads : 0x00040002
+mmio read register : 0x00009400
+   falcon got : 0xBADF1100
+   MMIO_CTRL after : 0x08009400
+   host now reads : 0x1D129660
+mmio read register : 0x00500380
+   falcon got : 0x00000056
+   MMIO_CTRL after : 0x08500380
+   host now reads : 0x00000056
+mmio read register : 0x00504038
+   falcon got : 0x000000FF
+   MMIO_CTRL after : 0x08504038
+   host now reads : 0x000000FF
+mmio read register : 0x00400080
+   falcon got : 0x001801E2
+   MMIO_CTRL after : 0x08400080
+   host now reads : 0x001801E2
+mmio read register : 0x00405000
+   falcon got : 0xBADF5040
+   MMIO_CTRL after : 0x08405000
+   host now reads : 0xBADF5040
+mmio read register : 0x00410000
+   falcon got : 0x32882A3C
+   MMIO_CTRL after : 0x08410000
+   host now reads : 0x32882A3C
+mmio read register : 0x00501000
+   falcon got : 0x00000780
+   MMIO_CTRL after : 0x08501000
+   host now reads : 0x00000780
+mmio read register : 0x00503000
+   falcon got : 0x00000000
+   MMIO_CTRL after : 0x08503000
+   host now reads : 0x00000000
+restore from stage : 0x00000007
+RESULT: OK  BOOT_0=0x12B000A1

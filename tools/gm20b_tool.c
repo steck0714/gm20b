@@ -9,7 +9,7 @@
 
 static const char *const names[] = { "dry", "go", "info", "falcon", "dump", "fecs", "ring", "mmio", "survey", "soc" };
 
-/* Register offsets from BAR0 that each Falcon is asked to reach (same lists as GpuPing 0.9.2, which ran on the console: 16 and 9 entries).
+/* Register offsets from BAR0 that each Falcon is asked to reach (same lists as GpuPing 0.9.3, which ran on the console: 20 and 13 entries).
  * The only writes go to CC_SCRATCH registers, which exist to hold scratch values. */
 static const gm20b_mmio_op fecs_ops[] = {
     { 0x000000, 0 },                                                    /* BOOT_0, outside graphics */
@@ -22,6 +22,7 @@ static const gm20b_mmio_op fecs_ops[] = {
     { 0x000200, 0 },                                                    /* PMC_ENABLE seen from inside */
     { 0x400100, 0 }, { 0x400500, 0 },                                   /* PGRAPH interrupt / FIFO control, read only */
     { 0x400080, 0 }, { 0x400088, 0 }, { 0x504038, 0 },                  /* non-zero for the host in survey: window vs host (matched on 12/20) */
+    { 0x405000, 0 }, { 0x410000, 0 }, { 0x501000, 0 }, { 0x503000, 0 }, /* 12/25: the Falcon sees the same as the host, errors included */
 };
 static const gm20b_mmio_op gpccs_ops[] = {
     { 0x000000, 0 },
@@ -29,6 +30,7 @@ static const gm20b_mmio_op gpccs_ops[] = {
     { 0x502800, 0 }, { 0x502608, 0 },
     { 0x009400, 0 },                                                    /* PTIMER from the per-cluster Falcon */
     { 0x500380, 0 }, { 0x504038, 0 }, { 0x400080, 0 },                  /* GPC0 / TPC0 / PGRAPH, window vs host (matched on 12/20) */
+    { 0x405000, 0 }, { 0x410000, 0 }, { 0x501000, 0 }, { 0x503000, 0 },
 };
 #define COUNT(a) ((uint32_t)(sizeof(a) / sizeof((a)[0])))
 
@@ -82,7 +84,7 @@ static void dump_all(const gm20b_io *io)
 
 /* What survey() scans: { name, offset from BAR0, length, PMC_ENABLE bits to set }. All reads. Blocks whose enable bit is
  * not confirmed stay at the END: a hang loses everything after it, and the log shows which block it was. This is the table
- * of GpuPing 0.9.2 (it ran on the console without a hang); the 0.9.3 additions marked below have not run yet. */
+ * of GpuPing 0.9.3 (it ran on the console without a hang, 12/25). */
 typedef struct { const char *name; uint32_t base, len, enable; } survey_block;
 static const survey_block survey_blocks[] = {
     { "scan PRI ring",                0x120000, 0x100, 0 },
@@ -103,7 +105,7 @@ static const survey_block survey_blocks[] = {
     { "scan GPC0",                    0x500000, 0x400, GM20B_PMC_ENABLE_GR },
     { "scan GPC0 TPC0",               0x504000, 0x400, GM20B_PMC_ENABLE_GR },
     { "scan GPC0 TPC1",               0x504800, 0x400, GM20B_PMC_ENABLE_GR },      /* TPC stride 0x800; GM20B reports 2 TPCs */
-    { "scan GPC0 (0x500400)",         0x500400, 0x400, GM20B_PMC_ENABLE_GR },      /* 0.9.3: not run yet from here down to TPC0 (0x504400) */
+    { "scan GPC0 (0x500400)",         0x500400, 0x400, GM20B_PMC_ENABLE_GR },
     { "scan GPC0 (0x502000)",         0x502000, 0x400, GM20B_PMC_ENABLE_GR },
     { "scan GPC0 (0x502400)",         0x502400, 0x400, GM20B_PMC_ENABLE_GR },
     { "scan GPC0 TPC0 (0x504400)",    0x504400, 0x400, GM20B_PMC_ENABLE_GR },
@@ -115,7 +117,54 @@ static const survey_block survey_blocks[] = {
     { "scan PFB MMU",                 0x100c00, 0x400, 0 },                        /* 0x100000-0x1003ff were all 0xBADF1100 */
     { "scan copy engine 0",           0x104000, 0x400, 0 },
     { "scan FBPA",                    0x9a0000, 0x200, 0 },
+    /* 12/25 (GpuPing 0.9.3, ran on the console). 0x405000 reads errors only; the other three are readable. */
+    { "scan PGRAPH 0x405000",         0x405000, 0x400, GM20B_PMC_ENABLE_GR },
+    { "scan PGRAPH 0x410000",         0x410000, 0x400, GM20B_PMC_ENABLE_GR },
+    { "scan GPC0 (0x501000)",         0x501000, 0x400, GM20B_PMC_ENABLE_GR },
+    { "scan GPC0 (0x503000)",         0x503000, 0x400, GM20B_PMC_ENABLE_GR },
+    /* PTOP 0x8000000F = copy engine 2 at 0x106000, reset bit 21 (clear in PMC_ENABLE 0xC0012020). Errors even with the bit set. */
+    { "scan copy engine 2",           0x106000, 0x400, GM20B_PMC_ENABLE_CE2 },
 };
+
+/* Which other Falcons answer? Three control registers each, never the code / data ports. No engine is enabled, so an
+ * error value means "absent or disabled". 12/25: all six read errors (0xBADF1100, and 0xBAD00100 at 0x110000). */
+static const uint32_t falcon_probe[] = { 0x084000, 0x085000, 0x086000, 0x087000, 0x110000, 0x840000 };
+
+static void probe_falcons(const gm20b_io *io)
+{
+    static const uint32_t regs[] = { 0x100, 0x108, 0x12c };
+    uint32_t i, k, a;
+
+    for (i = 0; i < sizeof(falcon_probe) / sizeof(falcon_probe[0]); i++)
+        for (k = 0; k < sizeof(regs) / sizeof(regs[0]); k++) {
+            a = GM20B_BAR0 + falcon_probe[i] + regs[k];
+            SAY("probe: reading", a);
+            SAY("probe: value", io->read32(io->ctx, a));
+        }
+}
+
+/* The three copy engines: one read with nothing enabled, then only that engine's PMC_ENABLE bit and a scan, bit put back.
+ * 12/25: CE2 (bit 21) sticks but its registers still read 0xBADF5040; the CE0 / CE1 bits (6 / 7, an earlier generation's, from memory)
+ * do NOT stick in PMC_ENABLE. Very last: a hang loses nothing. */
+static void ce_probe(const gm20b_io *io)
+{
+    static const struct { const char *name; uint32_t base, bit; } ce[] = {
+        { "ce2: scan", 0x106000, 21 }, { "ce0: scan", 0x104000, 6 }, { "ce1: scan", 0x105000, 7 },
+    };
+    uint32_t enable0 = gm20b_rd(io, GM20B_PMC_ENABLE), i;
+
+    for (i = 0; i < sizeof(ce) / sizeof(ce[0]); i++) {
+        SAY("ce: reading with nothing enabled", GM20B_BAR0 + ce[i].base);
+        SAY("ce: value", gm20b_rd(io, ce[i].base));
+        SAY("ce: enable bit", ce[i].bit);
+        gm20b_wr(io, GM20B_PMC_ENABLE, enable0 | (1u << ce[i].bit));
+        io->delay_us(io->ctx, 100);
+        SAY("ce: PMC_ENABLE read back", gm20b_rd(io, GM20B_PMC_ENABLE));
+        gm20b_dump_block(io, ce[i].name, ce[i].base, 0x400, 0);
+        gm20b_wr(io, GM20B_PMC_ENABLE, enable0);
+        SAY("ce: PMC_ENABLE restored", gm20b_rd(io, GM20B_PMC_ENABLE));
+    }
+}
 
 #define MC_FLUSH_CTRL   0x70019970u     /* memory controller flush, as GpuProbe logs it */
 #define MC_FLUSH_STATUS 0x70019974u
@@ -156,13 +205,15 @@ static void survey(const gm20b_io *io)
     }
     gm20b_wr(io, GM20B_PMC_ENABLE, enable0);
     SAY("survey: PMC_ENABLE restored", gm20b_rd(io, GM20B_PMC_ENABLE));
+    probe_falcons(io);      /* least certain steps last */
+    ce_probe(io);
 }
 
 /* ---- soc: the units around the GPU that rendering needs (display, Host1x, memory controller) -----------------------
  * Read only, and the GPU is not powered. A unit's registers are read only if its power partition is on, its clock is
  * enabled and its reset is released; otherwise the state is logged and the unit is skipped (an unclocked Tegra unit
  * can hang the CPU). Add a unit with one line of soc_units[]. Same tables as GpuPing 0.9.3. On the console (0.9.2)
- * only the first two units and the state-only Host1x line have run; the rest are 0.9.3 additions and have NOT run.
+ * display A / DSI and the state-only lines have run; 12/25: display B, DSI-B, VIC, NVDEC and NVJPG were skipped by the gate (clock off or reset held), SOR0 froze the console.
  * Partition numbers follow Linux tegra powergate (T210) and are unchecked on this console; the CAR clock / reset bits
  * match the reset numbers in Linux's tegra210.dtsi (DC-B 26, DSIB 82, VIC 178, SOR0 182, SOR1 183, NVDEC 194, NVJPG 195,
  * Host1x 28). The "unit power / clock / reset" log line is the fact; reading the registers is a guess on top of it. */
@@ -173,14 +224,16 @@ typedef struct { const char *name; uint32_t base, len, partition, en_off, rst_of
 static const soc_unit soc_units[] = {
     { "soc: display controller A", 0x54200000u, 0x200, 18,           0x10,  0x04,  27 },
     { "soc: DSI",                  0x54300000u, 0x100, 18,           0x14,  0x08,  16 },
-    /* 0.9.3, not run yet. Least certain last: a hang is located by the last "soc: reading" line. */
+    /* 12/25: the first five were skipped by the gate (clock off / reset held); see SOR0 below. A hang is located by the last "soc: reading" line. */
     { "soc: display controller B", 0x54240000u, 0x100, 19,           0x10,  0x04,  26 },
     { "soc: DSI-B",                0x54400000u, 0x100, 19,           0x18,  0x0c,  18 },
     { "soc: VIC",                  0x54340000u, 0x100, 23,           0x360, 0x358, 18 },
     { "soc: NVDEC",                0x54480000u, 0x100, 25,           0x364, 0x35c, 2 },
     { "soc: NVJPG",                0x54380000u, 0x100, 26,           0x364, 0x35c, 3 },
-    { "soc: SOR0",                 0x54540000u, 0x100, 17,           0x360, 0x358, 22 },
-    { "soc: SOR1",                 0x54580000u, 0x100, 17,           0x360, 0x358, 23 },
+    /* 12/25 (0.9.3 on the console): SOR0 passed power / clock / reset (0x110) and the console froze on its FIRST register
+     * (0x54540000). So the gate check does not make a unit safe, again. State only until the cause is known; SOR1 never ran. */
+    { "soc: SOR0 (state only)",    0x54540000u, 0,     17,           0x360, 0x358, 22 },
+    { "soc: SOR1 (state only)",    0x54580000u, 0,     17,           0x360, 0x358, 23 },
     /* len 0 = state only. 12/20 (0.9.1): scanning Host1x from its base froze the console between +0x8 and +0xff. */
     { "soc: Host1x (state only)",  0x50000000u, 0,     NO_PARTITION, 0x10,  0x04,  28 },
 };
@@ -188,7 +241,7 @@ static const struct { const char *name; uint32_t enable, reset; } soc_car[] = {
     { "L", 0x10, 0x04 }, { "H", 0x14, 0x08 }, { "U", 0x18, 0x0c }, { "V", 0x360, 0x358 },
     { "W", 0x364, 0x35c }, { "X", 0x280, 0x28c }, { "Y", 0x298, 0x2a4 },
 };
-/* Host1x single registers only (Linux host1x05: sync registers at +0x2100, channel N at N * 0x4000). 0.9.3, not run yet. */
+/* Host1x single registers only (Linux host1x05: sync registers at +0x2100, channel N at N * 0x4000). Not run on a console yet: the 12/25 run froze on SOR0 before it. */
 static const uint32_t host1x_probe[] = {
     0x500021acu, 0x500022a4u, 0x500022a8u, 0x500022bcu, 0x50002700u,
     0x50003080u, 0x50003084u, 0x50003088u, 0x5000308cu,

@@ -1,0 +1,358 @@
+GpuPing 0.9.3 (soc)
+HIDREV : 0x00022117
+soc: PMC PWRGATE_STATUS (bit n = partition n on) : 0x3FFEC14D
+soc: partition 18 DIS (display) : 0x00000001
+soc: partition 19 DISB : 0x00000001
+soc: partition 17 SOR : 0x00000001
+soc: partition 23 VIC : 0x00000001
+soc: partition 25 NVDEC : 0x00000001
+soc: partition 26 NVJPG : 0x00000001
+soc: partition 2 VENC : 0x00000001
+soc: partition 1 3D (GPU) : 0x00000000
+L : 0x00000000
+soc: CAR clock enable : 0x98425131
+soc: CAR reset (1 = held) : 0x049182CA
+H : 0x00000000
+soc: CAR clock enable : 0x030180C1
+soc: CAR reset (1 = held) : 0x84D07326
+U : 0x00000000
+soc: CAR clock enable : 0x01F00208
+soc: CAR reset (1 = held) : 0x828EC5F2
+V : 0x00000000
+soc: CAR clock enable : 0xC0400C09
+soc: CAR reset (1 = held) : 0x3F818080
+W : 0x00000000
+soc: CAR clock enable : 0x482800FC
+soc: CAR reset (1 = held) : 0x110037FF
+X : 0x00000000
+soc: CAR clock enable : 0x23020780
+soc: CAR reset (1 = held) : 0x01E42049
+Y : 0x00000000
+soc: CAR clock enable : 0x00000342
+soc: CAR reset (1 = held) : 0x0FE9F0DD
+soc: memory controller : 0x70019000
+reg 70019000 : 0x00000040
+reg 70019008 : 0x20000058
+reg 70019010 : 0xFFFFFFFF
+reg 70019014 : 0x20000010
+reg 70019018 : 0x2000003F
+reg 7001901c : 0x00000053
+reg 70019020 : 0x200C1DF5
+reg 70019038 : 0xFFFFFFFF
+reg 7001903c : 0xFFFFFFFF
+reg 70019044 : 0x20220000
+reg 70019048 : 0x00002800
+reg 70019050 : 0x00001000
+reg 70019054 : 0x00000001
+reg 70019058 : 0x00070302
+reg 7001905c : 0x00070302
+reg 70019060 : 0xFFFF2400
+reg 70019064 : 0x6E574400
+reg 70019068 : 0x39722800
+reg 7001906c : 0x4B9C1000
+reg 70019070 : 0xFFFFFFFF
+reg 70019074 : 0xFFFFFFFF
+reg 7001907c : 0xFFFFFFFF
+reg 70019090 : 0x00000006
+reg 70019094 : 0x80000080
+reg 70019098 : 0x00000002
+reg 7001909c : 0x00000003
+reg 700190a0 : 0x0000000C
+reg 700190a4 : 0x00000007
+reg 700190a8 : 0x00000007
+reg 700190ac : 0x00000001
+reg 700190b0 : 0x00000002
+reg 700190b4 : 0x00000008
+reg 700190b8 : 0x00000007
+reg 700190bc : 0x00000006
+reg 700190c0 : 0x00000007
+reg 700190c4 : 0x00000006
+reg 700190d0 : 0x03030303
+reg 700190d4 : 0x00070406
+reg 700190d8 : 0x7186120D
+reg 700190dc : 0x70000F0F
+reg 700190e0 : 0x001F0000
+reg 700190e8 : 0x10000000
+reg 700190ec : 0xFF00FF00
+reg 700190f4 : 0x00008000
+reg 700190fc : 0x00000001
+soc: memory controller : 0x70019100
+reg 70019108 : 0xFFFFFFFF
+reg 7001910c : 0x0000FFFF
+reg 7001911c : 0xFFFFFFF0
+reg 70019120 : 0x7FFF8000
+reg 70019128 : 0xF0E3C07F
+reg 7001912c : 0x3A660880
+reg 70019130 : 0x07F37CD0
+reg 70019134 : 0xCF0C30FF
+reg 70019150 : 0x00007FFF
+reg 7001915c : 0xFFFFFFF0
+reg 70019160 : 0x7FFF8000
+reg 70019168 : 0xF0E3C07F
+reg 7001916c : 0x3A660880
+reg 70019170 : 0x07F37CD0
+reg 70019174 : 0xCF0C30FF
+reg 70019190 : 0x00007FFF
+reg 7001919c : 0xFFFFFFF0
+reg 700191a0 : 0x0000007C
+reg 700191ac : 0xFFFFFFF0
+reg 700191b0 : 0x0000006B
+reg 700191c0 : 0x00000030
+reg 700191d0 : 0x00000030
+reg 700191ec : 0x80000000
+error reads in block : 0x00000000
+soc: display controller A : 0x54200000
+soc: unit power / clock / reset : 0x00000110
+soc: reading : 0x54200000
+soc: reading : 0x54200004
+soc: value : 0x00000100
+soc: reading : 0x54200008
+soc: reading : 0x5420000C
+soc: reading : 0x54200010
+soc: reading : 0x54200014
+soc: reading : 0x54200018
+soc: reading : 0x5420001C
+soc: reading : 0x54200020
+soc: reading : 0x54200024
+soc: reading : 0x54200028
+soc: reading : 0x5420002C
+soc: reading : 0x54200030
+soc: reading : 0x54200034
+soc: reading : 0x54200038
+soc: reading : 0x5420003C
+soc: reading : 0x54200040
+soc: reading : 0x54200044
+soc: reading : 0x54200048
+soc: reading : 0x5420004C
+soc: reading : 0x54200050
+soc: reading : 0x54200054
+soc: reading : 0x54200058
+soc: reading : 0x5420005C
+soc: reading : 0x54200060
+soc: reading : 0x54200064
+soc: reading : 0x54200068
+soc: reading : 0x5420006C
+soc: reading : 0x54200070
+soc: reading : 0x54200074
+soc: reading : 0x54200078
+soc: reading : 0x5420007C
+soc: reading : 0x54200080
+soc: reading : 0x54200084
+soc: reading : 0x54200088
+soc: reading : 0x5420008C
+soc: reading : 0x54200090
+soc: reading : 0x54200094
+soc: reading : 0x54200098
+soc: reading : 0x5420009C
+soc: reading : 0x542000A0
+soc: value : 0x00000109
+soc: reading : 0x542000A4
+soc: reading : 0x542000A8
+soc: reading : 0x542000AC
+soc: reading : 0x542000B0
+soc: reading : 0x542000B4
+soc: reading : 0x542000B8
+soc: reading : 0x542000BC
+soc: reading : 0x542000C0
+soc: value : 0xF000F800
+soc: reading : 0x542000C4
+soc: reading : 0x542000C8
+soc: value : 0x00000020
+soc: reading : 0x542000CC
+soc: value : 0x000D0115
+soc: reading : 0x542000D0
+soc: reading : 0x542000D4
+soc: reading : 0x542000D8
+soc: value : 0x00050155
+soc: reading : 0x542000DC
+soc: reading : 0x542000E0
+soc: reading : 0x542000E4
+soc: value : 0x00000001
+soc: reading : 0x542000E8
+soc: reading : 0x542000EC
+soc: value : 0x00400000
+soc: reading : 0x542000F0
+soc: value : 0x000A0200
+soc: reading : 0x542000F4
+soc: value : 0x00030504
+soc: reading : 0x542000F8
+soc: value : 0x000A010D
+soc: reading : 0x542000FC
+soc: reading : 0x54200100
+soc: reading : 0x54200104
+soc: reading : 0x54200108
+soc: value : 0x00000010
+soc: reading : 0x5420010C
+soc: value : 0x00000454
+soc: reading : 0x54200110
+soc: reading : 0x54200114
+soc: reading : 0x54200118
+soc: reading : 0x5420011C
+soc: reading : 0x54200120
+soc: reading : 0x54200124
+soc: reading : 0x54200128
+soc: reading : 0x5420012C
+soc: reading : 0x54200130
+soc: reading : 0x54200134
+soc: reading : 0x54200138
+soc: reading : 0x5420013C
+soc: reading : 0x54200140
+soc: reading : 0x54200144
+soc: reading : 0x54200148
+soc: reading : 0x5420014C
+soc: reading : 0x54200150
+soc: reading : 0x54200154
+soc: reading : 0x54200158
+soc: reading : 0x5420015C
+soc: reading : 0x54200160
+soc: reading : 0x54200164
+soc: reading : 0x54200168
+soc: reading : 0x5420016C
+soc: reading : 0x54200170
+soc: reading : 0x54200174
+soc: reading : 0x54200178
+soc: reading : 0x5420017C
+soc: reading : 0x54200180
+soc: reading : 0x54200184
+soc: reading : 0x54200188
+soc: reading : 0x5420018C
+soc: reading : 0x54200190
+soc: reading : 0x54200194
+soc: reading : 0x54200198
+soc: reading : 0x5420019C
+soc: reading : 0x542001A0
+soc: reading : 0x542001A4
+soc: reading : 0x542001A8
+soc: reading : 0x542001AC
+soc: reading : 0x542001B0
+soc: reading : 0x542001B4
+soc: reading : 0x542001B8
+soc: reading : 0x542001BC
+soc: reading : 0x542001C0
+soc: reading : 0x542001C4
+soc: reading : 0x542001C8
+soc: reading : 0x542001CC
+soc: reading : 0x542001D0
+soc: reading : 0x542001D4
+soc: reading : 0x542001D8
+soc: reading : 0x542001DC
+soc: reading : 0x542001E0
+soc: reading : 0x542001E4
+soc: reading : 0x542001E8
+soc: reading : 0x542001EC
+soc: reading : 0x542001F0
+soc: reading : 0x542001F4
+soc: reading : 0x542001F8
+soc: reading : 0x542001FC
+soc: DSI : 0x54300000
+soc: unit power / clock / reset : 0x00000110
+soc: reading : 0x54300000
+soc: reading : 0x54300004
+soc: reading : 0x54300008
+soc: reading : 0x5430000C
+soc: reading : 0x54300010
+soc: reading : 0x54300014
+soc: reading : 0x54300018
+soc: reading : 0x5430001C
+soc: reading : 0x54300020
+soc: value : 0xF000F800
+soc: reading : 0x54300024
+soc: reading : 0x54300028
+soc: value : 0x00002905
+soc: reading : 0x5430002C
+soc: value : 0x00000001
+soc: reading : 0x54300030
+soc: reading : 0x54300034
+soc: reading : 0x54300038
+soc: reading : 0x5430003C
+soc: value : 0x00000023
+soc: reading : 0x54300040
+soc: value : 0x00103032
+soc: reading : 0x54300044
+soc: value : 0x00000006
+soc: reading : 0x54300048
+soc: value : 0x000001E0
+soc: reading : 0x5430004C
+soc: reading : 0x54300050
+soc: value : 0xFFFFFFFF
+soc: reading : 0x54300054
+soc: reading : 0x54300058
+soc: reading : 0x5430005C
+soc: reading : 0x54300060
+soc: reading : 0x54300064
+soc: reading : 0x54300068
+soc: reading : 0x5430006C
+soc: reading : 0x54300070
+soc: reading : 0x54300074
+soc: reading : 0x54300078
+soc: reading : 0x5430007C
+soc: value : 0x77AFB5D8
+soc: reading : 0x54300080
+soc: value : 0xE7867D90
+soc: reading : 0x54300084
+soc: value : 0xFDDA47CD
+soc: reading : 0x54300088
+soc: value : 0x2FD67592
+soc: reading : 0x5430008C
+soc: value : 0x40000208
+soc: reading : 0x54300090
+soc: reading : 0x54300094
+soc: value : 0x40000308
+soc: reading : 0x54300098
+soc: reading : 0x5430009C
+soc: value : 0x40000308
+soc: reading : 0x543000A0
+soc: reading : 0x543000A4
+soc: value : 0x3F3B2B08
+soc: reading : 0x543000A8
+soc: value : 0x000002CC
+soc: reading : 0x543000AC
+soc: value : 0x40000308
+soc: reading : 0x543000B0
+soc: reading : 0x543000B4
+soc: value : 0x3F3B2B08
+soc: reading : 0x543000B8
+soc: value : 0x000002CC
+soc: reading : 0x543000BC
+soc: reading : 0x543000C0
+soc: reading : 0x543000C4
+soc: reading : 0x543000C8
+soc: reading : 0x543000CC
+soc: reading : 0x543000D0
+soc: value : 0x00CE0000
+soc: reading : 0x543000D4
+soc: value : 0x087001A2
+soc: reading : 0x543000D8
+soc: value : 0x00000190
+soc: reading : 0x543000DC
+soc: value : 0x00000190
+soc: reading : 0x543000E0
+soc: reading : 0x543000E4
+soc: reading : 0x543000E8
+soc: reading : 0x543000EC
+soc: reading : 0x543000F0
+soc: value : 0x06070603
+soc: reading : 0x543000F4
+soc: value : 0x040A0E05
+soc: reading : 0x543000F8
+soc: value : 0x00030172
+soc: reading : 0x543000FC
+soc: value : 0x00190A14
+soc: display controller B : 0x54240000
+soc: unit power / clock / reset : 0x00000101
+soc: skipped (not powered, not clocked or in reset) : 0x54240000
+soc: DSI-B : 0x54400000
+soc: unit power / clock / reset : 0x00000101
+soc: skipped (not powered, not clocked or in reset) : 0x54400000
+soc: VIC : 0x54340000
+soc: unit power / clock / reset : 0x00000100
+soc: skipped (not powered, not clocked or in reset) : 0x54340000
+soc: NVDEC : 0x54480000
+soc: unit power / clock / reset : 0x00000111
+soc: skipped (not powered, not clocked or in reset) : 0x54480000
+soc: NVJPG : 0x54380000
+soc: unit power / clock / reset : 0x00000111
+soc: skipped (not powered, not clocked or in reset) : 0x54380000
+soc: SOR0 : 0x54540000
+soc: unit power / clock / reset : 0x00000110
+soc: reading : 0x54540000

@@ -68,6 +68,16 @@ Same console. Everything GpuPing ran is in the `W4T-Windows-Drivers` repository;
 - 0.9.3 additions (display B, DSI-B, VIC, NVDEC, NVJPG, SOR0/1, nine single Host1x sync registers, more survey blocks) are in this library but **have not run on any console**.
   Partition numbers are unchecked; the CAR bits match Linux's reset numbers. The last `soc: reading` line names a hang.
 
+## 0.9.3 (2026-12-25, `logs/20261225-erista-0.9.3/`)
+
+Same console; this is GpuPing's result, and this library only follows it (not run from here). All modes finished except `soc`.
+- **`soc` froze on SOR0**: it passed power / clock / reset (`0x110`) and the console froze on its first register `0x54540000`. Host1x was the first such case. Display B, DSI-B, VIC, NVDEC and NVJPG were skipped by the gate (clock off or reset held). SOR0 / SOR1 are now state only; the Host1x single reads have still not run.
+- PTIMER runs at **614.4 MHz** (measured against the 19.2 MHz ARM timer, three 1 s runs), not 1 ns per tick.
+- Copy engine 2 (PTOP, PMC_ENABLE bit 21): the bit sticks but all of `0x106000..` reads `0xBADF5040`. The CE0 / CE1 bits (6 / 7) do not stick at all.
+- The other Falcon probes (`0x084000`..`0x087000`, `0x840000`: `0xBADF1100`; `0x110000`: `0xBAD00100`) answer nothing (the engines were not enabled).
+- GpuPing's PRAMIN window test (BAR0_WINDOW to a sysmem page) read `0xAFAFAFAF`, 0 of 16 words matching our page, so it wrote nothing. Not ported: `gm20b_io` has no test-page or ARM-timer hook.
+- mmio, 20 + 13 entries: the Falcon sees the same as the host for `0x405000` (errors) / `0x410000` / `0x501000` / `0x503000`.
+
 ## Not confirmed
 
 - Whether 3D works. The only code that ran is a 20-byte program that adds and halts.
@@ -92,9 +102,9 @@ Same console. Everything GpuPing ran is in the `W4T-Windows-Drivers` repository;
 | `dump` | OK (FECS / GPCCS read `0xBADFxxxx` because those engines stay disabled there; 0.8 log) |
 | `fecs` | FALCON_DID_NOT_RUN (FECS ran, GPCCS unreachable without the ring: expected) |
 | `ring` | OK (both FECS and GPCCS ran) |
-| `mmio` | OK (0.9.2 log: 16 + 9 entries, see above) |
-| `survey` | OK (0.9.2 log: read only, nothing hung) |
-| `soc` | OK in GpuPing 0.9.2 (read only). The 0.9.3 units and the Host1x single reads have not run |
+| `mmio` | OK (0.9.3 log: 20 + 13 entries, see above) |
+| `survey` | OK (0.9.3 log: read only, nothing hung) |
+| `soc` | Display A / DSI read fine (0.9.2). **SOR0 froze the console in 0.9.3** (now state only); Host1x single reads not run |
 
 ## Next steps (candidates)
 

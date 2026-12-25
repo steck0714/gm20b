@@ -16,6 +16,7 @@
 #define GM20B_PMC_ENABLE    0x000200u     /* [HW] 0xC0012020 after power-on */
 #define GM20B_PMC_ENABLE_GR  (1u << 12)   /* [HW] */
 #define GM20B_PMC_ENABLE_PMU (1u << 13)   /* [HW] */
+#define GM20B_PMC_ENABLE_CE2 (1u << 21)  /* [HW] PTOP: copy engine 2 reset bit; it sticks in PMC_ENABLE (GpuPing 0.9.3), but the CE2 registers still read errors */
 #define GM20B_PMC_ENABLE_PFIFO (1u << 8)  /* [HW] enabling it made part of PFIFO readable (GpuPing 0.9 survey) */
 #define GM20B_PTIMER_TIME_0 0x009400u     /* [HW] free running ns counter, low word; counts (survey) */
 #define GM20B_PTIMER_TIME_1 0x009410u     /* [HW] high word */
