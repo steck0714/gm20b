@@ -131,7 +131,7 @@ clears `MC_INTSTATUS` before each (no writes through the window):
   Linux nouveau starts the GM20B FECS with signed firmware (ACR).
 - Anything that needs the framebuffer / memory controller: PFB / MC, the copy engine and FBPA read `0xBADF1100` in the
   `survey`, and the PRAMIN window reads `0xFFFFFFFF` while `BAR0_WINDOW` is 0 (vidmem). System RAM through the window worked
-  in one of two runs (above); the rest is not known.
+  in the cache-fixed run (above); the copy engine, GPU virtual memory and Falcon DMA are untried.
 - Whether GpuPing 0.9.7 (the cache fix in source) passes on a console.
 - Context switching and 3D. FECS / GPCCS can reach the GR registers (below), but nothing was run beyond reads and the scratch registers.
 - Loading code larger than one 256-byte page. `gm20b_falcon_exec` supports it, but only one page was tried on hardware.
