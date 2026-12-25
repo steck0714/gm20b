@@ -68,6 +68,15 @@ Same console. Everything GpuPing ran is in the `W4T-Windows-Drivers` repository;
 - 0.9.3 additions (display B, DSI-B, VIC, NVDEC, NVJPG, SOR0/1, nine single Host1x sync registers, more survey blocks) are in this library but **have not run on any console**.
   Partition numbers are unchecked; the CAR bits match Linux's reset numbers. The last `soc: reading` line names a hang.
 
+## Cause of the PRAMIN test failures (2026-12-25, GpuPing 0.9.6 / 0.9.6c)
+
+**The failures reported in the sections below were a bug in GpuPing, not a limit of the GPU or memory.** MdePkg's AArch64
+`BaseCacheMaintenanceLib` functions are `ASSERT (FALSE)` stubs, so a RELEASE build never wrote the test page back from the
+CPU cache. With `dc civac` added (0.9.6c, a binary patch), one `pramin` run covering 10 pages (2 GiB to above 5 GiB) passed
+16/16 on every page in both directions with no MC error; unpatched 0.9.6 had failed on pages 1, 2 and 6. GpuPing 0.9.7
+has the fix in source (host test and QEMU pass, **not run on a console**). This library does not use that EDK2 library.
+Logs: `W4T-Windows-Drivers` `clean/gpuping/logs/20261225-erista-v096*/`.
+
 ## 0.9.3 (2026-12-25, `logs/20261225-erista-0.9.3/`)
 
 Same console; this is GpuPing's result, and this library only follows it (not run from here). All modes finished except `soc`.
@@ -89,7 +98,7 @@ the GPU **read and wrote system RAM** through the PRAMIN window: 16 of 16 words 
 | `...-0.9.3` | `0x03016E4E` (`0x16E4E0000`) | 0/16, all `0xAFAFAFAF` | not tried |
 | `...-0.9.3-b` | `0x03016E32` (`0x16E320000`) | 16/16 | 16/16 |
 
-So the path CPU -> PRAMIN -> memory controller -> DRAM can work, but it has worked in one of two runs and **why they differ is not known**.
+So the path CPU -> PRAMIN -> memory controller -> DRAM can work, but it had worked in one of two runs at this point (cause found later: the cache bug above).
 It says nothing about the framebuffer target, the copy engines, GPU virtual memory or Falcon DMA.
 
 ## Memory controller: the GPU's reads arrive there (re-read of the logs, 2026-12-25)
@@ -112,7 +121,7 @@ clears `MC_INTSTATUS` before each (no writes through the window):
 
 - Reading vidmem address 0 raises the same error that earlier `soc` logs found latched, so a PRAMIN read with the window at 0 is a likely source of it.
 - The page at `0x16E4E0000` has now failed three times (0.9.3 `survey`, 0.9.5 `survey` and `mc`), without an MC error.
-  `0x16E320000` (0.9.3-b) and `0xFDFA0000` worked. So the failure follows the address in the runs so far; being above 4 GiB alone does not explain it. The reason is not known.
+  `0x16E320000` (0.9.3-b) and `0xFDFA0000` worked. So the failure follows the address in the runs so far; being above 4 GiB alone does not explain it (cause found later: the cache bug above).
 - `soc` finished for the first time with SOR0 / SOR1 / Host1x as state only; the nine single Host1x sync reads all returned.
 
 ## Not confirmed
@@ -123,7 +132,7 @@ clears `MC_INTSTATUS` before each (no writes through the window):
 - Anything that needs the framebuffer / memory controller: PFB / MC, the copy engine and FBPA read `0xBADF1100` in the
   `survey`, and the PRAMIN window reads `0xFFFFFFFF` while `BAR0_WINDOW` is 0 (vidmem). System RAM through the window worked
   in one of two runs (above); the rest is not known.
-- Why the PRAMIN system-RAM test failed in one run.
+- Whether GpuPing 0.9.7 (the cache fix in source) passes on a console.
 - Context switching and 3D. FECS / GPCCS can reach the GR registers (below), but nothing was run beyond reads and the scratch registers.
 - Loading code larger than one 256-byte page. `gm20b_falcon_exec` supports it, but only one page was tried on hardware.
 - **Mariko** (revised Switch, Switch Lite, OLED). The power rail is probably different, and `gm20b_power_probe` only

@@ -105,3 +105,7 @@
 
 ## 2026-12-25 GpuPing 0.9.5 の実機ログ
 - `logs/20261225-erista-0.9.5/` に 11 本を追加し、`docs/STATUS.md` に結果を記録。コードは変えていません。
+
+## 2026-12-25 PRAMIN 失敗の原因（GpuPing 0.9.6c）
+- これまでの PRAMIN の失敗は、GpuPing のキャッシュ書き戻し漏れ（MdePkg の AArch64 `BaseCacheMaintenanceLib` が空実装）。修正版では 10 ページすべて 16/16。
+- `docs/STATUS.md` に記録。このライブラリのコードは変えていません。GpuPing 0.9.7 は実機未確認。
