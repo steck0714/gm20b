@@ -75,14 +75,45 @@ Same console; this is GpuPing's result, and this library only follows it (not ru
 - PTIMER runs at **614.4 MHz** (measured against the 19.2 MHz ARM timer, three 1 s runs), not 1 ns per tick.
 - Copy engine 2 (PTOP, PMC_ENABLE bit 21): the bit sticks but all of `0x106000..` reads `0xBADF5040`. The CE0 / CE1 bits (6 / 7) do not stick at all.
 - The other Falcon probes (`0x084000`..`0x087000`, `0x840000`: `0xBADF1100`; `0x110000`: `0xBAD00100`) answer nothing (the engines were not enabled).
-- GpuPing's PRAMIN window test (BAR0_WINDOW to a sysmem page) read `0xAFAFAFAF`, 0 of 16 words matching our page, so it wrote nothing. Not ported: `gm20b_io` has no test-page or ARM-timer hook.
+- GpuPing's PRAMIN window test (BAR0_WINDOW to a sysmem page) read `0xAFAFAFAF`, 0 of 16 words matching our page, so it wrote nothing. **In another run it passed** (next section). Not ported: `gm20b_io` has no test-page or ARM-timer hook.
 - mmio, 20 + 13 entries: the Falcon sees the same as the host for `0x405000` (errors) / `0x410000` / `0x501000` / `0x503000`.
+
+## 0.9.3, another run: PRAMIN reads and writes RAM (2026-12-25, `logs/20261225-erista-0.9.3-b/`)
+
+Same console and GpuPing version, a separate run (which of the two came first is not known). With no firmware loaded by GpuPing,
+the GPU **read and wrote system RAM** through the PRAMIN window: 16 of 16 words read matched the page, 16 words written at
+`+0x1000` read back through the GPU, and the CPU saw all 16.
+
+| Run | `BAR0_WINDOW` (RAM page) | Read | Write |
+|---|---|---|---|
+| `...-0.9.3` | `0x03016E4E` (`0x16E4E0000`) | 0/16, all `0xAFAFAFAF` | not tried |
+| `...-0.9.3-b` | `0x03016E32` (`0x16E320000`) | 16/16 | 16/16 |
+
+So the path CPU -> PRAMIN -> memory controller -> DRAM can work, but it has worked in one of two runs and **why they differ is not known**.
+It says nothing about the framebuffer target, the copy engines, GPU virtual memory or Falcon DMA.
 
 ## Memory controller: the GPU's reads arrive there (re-read of the logs, 2026-12-25)
 
 The `soc` logs of 0.9.1 to 0.9.3 all have `MC 0x000 = 0x40`, `0x008 = 0x20000058`, `0x00c = 0`. By Linux's `drivers/memory/tegra` tables: EMEM decode error, **read by client 88 = `gpusrd`**,
 address 0. So GPU reads do reach the memory controller; this one aimed at an address that is not DRAM. When it was latched is not known.
-GpuPing 0.9.5 (in `W4T-Windows-Drivers`) has a mode `mc` to find out: it clears the record, reads RAM through the PRAMIN window and logs the MC error registers after each try. It has not run; this library does not have it yet.
+GpuPing 0.9.5 (in `W4T-Windows-Drivers`) has a mode `mc` to find out: it clears the record, reads RAM through the PRAMIN window and logs the MC error registers after each try. It has now run (next section); this library does not have it.
+
+## 0.9.5 (2026-12-25, `logs/20261225-erista-0.9.5/`)
+
+GpuPing's result; this library only follows it. All 11 modes finished. `mc` reads 4 words through the PRAMIN window per target and
+clears `MC_INTSTATUS` before each (no writes through the window):
+
+| Target | `BAR0_WINDOW` | Read | `MC_INTSTATUS` after |
+|---|---|---|---|
+| vidmem address 0 | `0x00000000` | all `0xFFFFFFFF` | `0x40` (EMEM decode error, `gpusrd`, address 0) |
+| RAM page above 4 GiB, non-coherent | `0x03016E4E` | 0/4, `0xAFAFAFAF` | 0 |
+| RAM page below 4 GiB, non-coherent | `0x0300FDFA` | 4/4 | 0 |
+| RAM page below 4 GiB, coherent | `0x0200FDFA` | 4/4 | 0 |
+
+- Reading vidmem address 0 raises the same error that earlier `soc` logs found latched, so a PRAMIN read with the window at 0 is a likely source of it.
+- The page at `0x16E4E0000` has now failed three times (0.9.3 `survey`, 0.9.5 `survey` and `mc`), without an MC error.
+  `0x16E320000` (0.9.3-b) and `0xFDFA0000` worked. So the failure follows the address in the runs so far; being above 4 GiB alone does not explain it. The reason is not known.
+- `soc` finished for the first time with SOR0 / SOR1 / Host1x as state only; the nine single Host1x sync reads all returned.
 
 ## Not confirmed
 
@@ -90,7 +121,9 @@ GpuPing 0.9.5 (in `W4T-Windows-Drivers`) has a mode `mc` to find out: it clears 
 - Whether non-secure code can touch the protected registers that context switching needs.
   Linux nouveau starts the GM20B FECS with signed firmware (ACR).
 - Anything that needs the framebuffer / memory controller: PFB / MC, the copy engine and FBPA read `0xBADF1100` in the
-  `survey`, and the PRAMIN window reads `0xFFFFFFFF`. Whether they can be brought up without firmware is not known.
+  `survey`, and the PRAMIN window reads `0xFFFFFFFF` while `BAR0_WINDOW` is 0 (vidmem). System RAM through the window worked
+  in one of two runs (above); the rest is not known.
+- Why the PRAMIN system-RAM test failed in one run.
 - Context switching and 3D. FECS / GPCCS can reach the GR registers (below), but nothing was run beyond reads and the scratch registers.
 - Loading code larger than one 256-byte page. `gm20b_falcon_exec` supports it, but only one page was tried on hardware.
 - **Mariko** (revised Switch, Switch Lite, OLED). The power rail is probably different, and `gm20b_power_probe` only
