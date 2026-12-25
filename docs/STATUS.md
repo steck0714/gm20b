@@ -78,6 +78,12 @@ Same console; this is GpuPing's result, and this library only follows it (not ru
 - GpuPing's PRAMIN window test (BAR0_WINDOW to a sysmem page) read `0xAFAFAFAF`, 0 of 16 words matching our page, so it wrote nothing. Not ported: `gm20b_io` has no test-page or ARM-timer hook.
 - mmio, 20 + 13 entries: the Falcon sees the same as the host for `0x405000` (errors) / `0x410000` / `0x501000` / `0x503000`.
 
+## Memory controller: the GPU's reads arrive there (re-read of the logs, 2026-12-25)
+
+The `soc` logs of 0.9.1 to 0.9.3 all have `MC 0x000 = 0x40`, `0x008 = 0x20000058`, `0x00c = 0`. By Linux's `drivers/memory/tegra` tables: EMEM decode error, **read by client 88 = `gpusrd`**,
+address 0. So GPU reads do reach the memory controller; this one aimed at an address that is not DRAM. When it was latched is not known.
+GpuPing 0.9.5 (in `W4T-Windows-Drivers`) has a mode `mc` to find out: it clears the record, reads RAM through the PRAMIN window and logs the MC error registers after each try. It has not run; this library does not have it yet.
+
 ## Not confirmed
 
 - Whether 3D works. The only code that ran is a 20-byte program that adds and halts.
