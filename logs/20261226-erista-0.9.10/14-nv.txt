@@ -1,0 +1,267 @@
+GpuPing 0.9.10 (nv)
+HIDREV : 0x00022117
+rail ID1 : 0x00000012
+rail VOUT : 0x0000003F
+rail VOUT_DVS : 0x000000BF
+rail CONTROL1 : 0x00000002
+rail CONTROL2 : 0x0000009D
+GPIO6 : 0x00000002
+AME_GPIO : 0x0000001C
+saved CLK_ENB_X : 0x23020780
+saved PLLP_OUT5 : 0x00030000
+step 1: rail CONTROL1/2 : 0x0000B0C1
+step 2: both voltage slots, enable bit : 0x000000BF
+step 3: GPIO6 high : 0x00000009
+step 4: PLLP_OUT5 204 MHz : 0x02070000
+step 5: GPU clocks on : 0x21000000
+step 6: hold reset, remove clamp : 0x00000000
+step 7: release reset with the gate clock stopped : 0x01000000
+step 8: read BOOT_0 (a hang here means the GPU did not answer) : 0x57000000
+BOOT_0 : 0x12B000A1
+inventory: reading GPU registers : 0x57000000
+PMC_ENABLE : 0xC0012020
+PTOP index : 0x00000000
+PTOP value : 0x8006183E
+PTOP index : 0x00000001
+PTOP value : 0x80000003
+PTOP index : 0x00000002
+PTOP value : 0x00400005
+PTOP index : 0x00000009
+PTOP value : 0x8403AA3E
+PTOP index : 0x0000000A
+PTOP value : 0x8000000F
+PTOP index : 0x0000000B
+PTOP value : 0x001060DD
+ring: write 0x137250 : 0x81100000
+ring: write 0x000200 : 0xC0012000
+ring: write 0x000200 : 0xC0012020
+ring: write 0x12004c : 0x00000004
+ring: write 0x122204 : 0x00000002
+ring: write 0x122354 : 0x00000800
+ring: write 0x128328 : 0x00000800
+ring: write 0x124320 : 0x00000800
+ring: status 0x120058 : 0x00000000
+nv: reading : 0x57000000
+nv: value : 0x12B000A1
+nv: reading : 0x57000100
+nv: value : 0x00000000
+nv: reading : 0x57000140
+nv: value : 0x00000000
+nv: reading : 0x5700017C
+nv: value : 0x00000000
+nv: reading : 0x57000200
+nv: value : 0xC0012020
+nv: reading : 0x57000204
+nv: value : 0x00000001
+nv: reading : 0x57000260
+nv: value : 0xBAD00200
+nv: reading : 0x57000640
+nv: value : 0xFFFFFFFF
+nv: reading : 0x57001100
+nv: value : 0x00000008
+nv: reading : 0x57001140
+nv: value : 0x00000000
+nv: reading : 0x57001700
+nv: value : 0x00000000
+nv: reading : 0x57001704
+nv: value : 0x00000000
+nv: reading : 0x57001714
+nv: value : 0x40000000
+nv: reading : 0x57009080
+nv: value : 0x80000100
+nv: reading : 0x57009084
+nv: value : 0x00000261
+nv: reading : 0x57009088
+nv: value : 0x00000000
+nv: reading : 0x57009100
+nv: value : 0x00000001
+nv: reading : 0x57009140
+nv: value : 0x00000000
+nv: reading : 0x57009200
+nv: value : 0xBAD00200
+nv: reading : 0x57009210
+nv: value : 0xBAD00200
+nv: reading : 0x57009420
+nv: value : 0x00000000
+nv: reading : 0x57021944
+nv: value : 0x00000000
+nv: reading : 0x57021948
+nv: value : 0x00000000
+nv: reading : 0x57021C04
+nv: value : 0x00000001
+nv: reading : 0x57021C14
+nv: value : 0x00000000
+nv: reading : 0x57022400
+nv: value : 0x00010000
+nv: reading : 0x57022430
+nv: value : 0x00000001
+nv: reading : 0x57022434
+nv: value : 0x00000002
+nv: reading : 0x57022438
+nv: value : 0x00000001
+nv: reading : 0x57137000
+nv: value : 0x00000000
+nv: reading : 0x57137004
+nv: value : 0x00014201
+nv: reading : 0x5713700C
+nv: value : 0x14000000
+nv: reading : 0x57137010
+nv: value : 0x00000000
+nv: reading : 0x57137014
+nv: value : 0x80000000
+nv: reading : 0x57137018
+nv: value : 0x00040000
+nv: reading : 0x5713701C
+nv: value : 0x4100372A
+nv: reading : 0x57137100
+nv: value : 0x00000000
+nv: reading : 0x57137250
+nv: value : 0x81100000
+nv: reading : 0x57132800
+nv: value : 0x00000000
+nv: reading : 0x57132804
+nv: value : 0x00014201
+nv: reading : 0x5713280C
+nv: value : 0x14000000
+nv: reading : 0x57132810
+nv: value : 0x00000000
+nv: reading : 0x571328A0
+nv: value : 0x01010042
+nv: reading : 0x57020160
+nv: value : 0x00050000
+nv: reading : 0x57100800
+nv: value : 0x00000001
+nv: reading : 0x57100804
+nv: value : 0xBADF5040
+nv: reading : 0x57100C80
+nv: value : 0x00208001
+nv: reading : 0x57100CB8
+nv: value : 0x817615D2
+nv: reading : 0x57100CBC
+nv: value : 0x00000000
+nv: reading : 0x57100CC4
+nv: value : 0x00000000
+nv: reading : 0x57100CC8
+nv: value : 0x00000000
+nv: reading : 0x57100CCC
+nv: value : 0x00000000
+nv: reading : 0x5712006C
+nv: value : 0x00000002
+nv: reading : 0x57120070
+nv: value : 0x00000001
+nv: reading : 0x57120074
+nv: value : 0x00000001
+nv: reading : 0x57120078
+nv: value : 0x00000001
+nv: reading : 0x5717E264
+nv: value : 0x3F800FF3
+nv: reading : 0x5717E26C
+nv: value : 0x00000010
+nv: reading : 0x5717E270
+nv: value : 0x00000000
+nv: reading : 0x5717E274
+nv: value : 0x0001FFFF
+nv: reading : 0x5717E278
+nv: value : 0x00000000
+nv: reading : 0x5717E27C
+nv: value : 0x00000001
+nv: reading : 0x5717E280
+nv: value : 0x121D000E
+nv: reading : 0x5717E338
+nv: value : 0x00000000
+nv: reading : 0x5717E33C
+nv: value : 0x6A6219F2
+nv: reading : 0x5717E340
+nv: value : 0xF716A953
+nv: reading : 0x5717E344
+nv: value : 0xE4BEEAAE
+nv: reading : 0x5717E348
+nv: value : 0xBA6897AA
+nv: reading : 0x5717E34C
+nv: value : 0x8E2AFDF9
+nv: PMC_ENABLE : 0xC0012120
+nv: reading : 0x57002100
+nv: value : 0x00000000
+nv: reading : 0x57002140
+nv: value : 0x00000000
+nv: reading : 0x57002254
+nv: value : 0x00000000
+nv: reading : 0x57002270
+nv: value : 0x00000000
+nv: reading : 0x57002274
+nv: value : 0x00500000
+nv: reading : 0x57002284
+nv: value : 0x00000000
+nv: reading : 0x5700256C
+nv: value : 0x00000000
+nv: reading : 0x57002A00
+nv: value : 0x00000000
+nv: reading : 0x57002A04
+nv: value : 0x800003FF
+nv: reading : 0x57003080
+nv: value : 0x019810DF
+nv: reading : 0x57040108
+nv: value : 0x00000000
+nv: reading : 0x57040120
+nv: value : 0x00000000
+nv: reading : 0x57040148
+nv: value : 0x00000000
+nv: reading : 0x5704014C
+nv: value : 0x00000000
+nv: reading : 0x57040150
+nv: value : 0x00001918
+nv: reading : 0x57040154
+nv: value : 0xF7FD2019
+nv: reading : 0x57800000
+nv: value : 0x00000000
+nv: reading : 0x57800004
+nv: value : 0x00000000
+nv: PMC_ENABLE : 0xC0212020
+nv: reading : 0x57106904
+nv: value : 0x00000007
+nv: reading : 0x57106908
+nv: value : 0x00000000
+nv: reading : 0x57106F14
+nv: value : 0x00000000
+nv: PMC_ENABLE : 0xC0013020
+nv: reading : 0x57400100
+nv: value : 0x00000000
+nv: reading : 0x57400108
+nv: value : 0x00000000
+nv: reading : 0x5740013C
+nv: value : 0x00000000
+nv: reading : 0x57400500
+nv: value : 0x00000000
+nv: reading : 0x57409604
+nv: value : 0x02010001
+nv: reading : 0x57409800
+nv: value : 0x00000000
+nv: reading : 0x57409804
+nv: value : 0x00000000
+nv: reading : 0x57409808
+nv: value : 0x00000000
+nv: reading : 0x5740980C
+nv: value : 0x00000000
+nv: reading : 0x5741833C
+nv: value : 0xBADF5040
+nv: reading : 0x57418880
+nv: value : 0x00000001
+nv: reading : 0x57418890
+nv: value : 0x00000000
+nv: reading : 0x57418894
+nv: value : 0x00000000
+nv: reading : 0x574188AC
+nv: value : 0x00000001
+nv: reading : 0x574188B0
+nv: value : 0x00000000
+nv: reading : 0x574188B4
+nv: value : 0x00000000
+nv: reading : 0x574188B8
+nv: value : 0x00000000
+nv: reading : 0x57419E44
+nv: value : 0x00D3EFF2
+nv: reading : 0x57419E4C
+nv: value : 0x0000007F
+nv: PMC_ENABLE restored : 0xC0012020
+restore from stage : 0x00000007
+RESULT: OK  BOOT_0=0x12B000A1

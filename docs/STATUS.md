@@ -124,6 +124,14 @@ clears `MC_INTSTATUS` before each (no writes through the window):
   `0x16E320000` (0.9.3-b) and `0xFDFA0000` worked. So the failure follows the address in the runs so far; being above 4 GiB alone does not explain it (cause found later: the cache bug above).
 - `soc` finished for the first time with SOR0 / SOR1 / Host1x as state only; the nine single Host1x sync reads all returned.
 
+## 0.9.10 (2026-12-26, `logs/20261226-erista-0.9.10/`)
+
+Same console; GpuPing's result, not run from this library. All 14 modes finished.
+- `pramin`: 8 pages below and above 4 GiB, 16/16 both directions, MC INTSTATUS 0.
+- `pmu` (first run): untouched PMU has FBIF `TRANSCFG0..7` = `CTL` = `0x110`; DMA requires an instance block, physical addresses are not allowed.
+- `nv` (first run): with CE2 enabled, `0x106904` reads `0x00000007` and `0x106908` / `0x106F14` read `0`, although `0x106000..0x1063ff` all read
+  `0xBADF5040` in `survey`. So not all of CE2 is unreachable. No copy has been tried.
+
 ## Not confirmed
 
 - Whether 3D works. The only code that ran is a 20-byte program that adds and halts.
@@ -132,7 +140,6 @@ clears `MC_INTSTATUS` before each (no writes through the window):
 - Anything that needs the framebuffer / memory controller: PFB / MC, the copy engine and FBPA read `0xBADF1100` in the
   `survey`, and the PRAMIN window reads `0xFFFFFFFF` while `BAR0_WINDOW` is 0 (vidmem). System RAM through the window worked
   in the cache-fixed run (above); the copy engine, GPU virtual memory and Falcon DMA are untried.
-- Whether GpuPing 0.9.7 (the cache fix in source) passes on a console.
 - Context switching and 3D. FECS / GPCCS can reach the GR registers (below), but nothing was run beyond reads and the scratch registers.
 - Loading code larger than one 256-byte page. `gm20b_falcon_exec` supports it, but only one page was tried on hardware.
 - **Mariko** (revised Switch, Switch Lite, OLED). The power rail is probably different, and `gm20b_power_probe` only
